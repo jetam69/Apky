@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Help To Go — Simulátor osobnej asistencie</title>
+<style>
+  :root{
+    --navy-deep:#0b1730;
+    --navy-mid:#12274a;
+    --glass:rgba(38,72,120,0.32);
+    --glass-border:rgba(140,180,230,0.25);
+    --ink:#eef3fb;
+    --ink-dim:#a9bcda;
+    --blue:#4f8cff;
+    --green:#2fbf8f;
+    --amber:#f2b53c;
+    --red:#e2586b;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(circle at 20% -10%, #1a3763 0%, transparent 55%),
+      radial-gradient(circle at 90% 110%, #0f2a52 0%, transparent 50%),
+      linear-gradient(180deg,var(--navy-deep),var(--navy-mid));
+    color:var(--ink);
+    min-height:100%;
+    overflow-x:hidden;
+    display:flex;
+    justify-content:center;
+  }
+  .app{
+    width:100%;
+    max-width:480px;
+    min-height:100vh;
+    padding:18px 16px 40px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:6px 2px 2px;
+  }
+  header .titlewrap .eyebrow{
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink-dim);
+  }
+  header h1{
+    font-size:19px;
+    margin:2px 0 0;
+    font-weight:700;
+    letter-spacing:-.01em;
+  }
+  .menu-btn{
+    background:rgba(255,255,255,0.06);
+    border:1px solid var(--glass-border);
+    color:var(--ink);
+    font-size:12px;
+    font-weight:700;
+    padding:8px 12px;
+    border-radius:10px;
+    display:none;
+  }
+  .menu-btn.show{display:block;}
+
+  .lang-switch{
+    display:flex;
+    gap:6px;
+    padding:0 2px;
+  }
+  .lang-btn{
+    flex:1;
+    padding:7px 0;
+    border-radius:10px;
+    border:1px solid var(--glass-border);
+    background:rgba(255,255,255,0.03);
+    color:var(--ink-dim);
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:.04em;
+  }
+  .lang-btn.active{
+    background:linear-gradient(135deg,var(--blue),#2a5cc9);
+    color:#fff;
+    border-color:transparent;
+  }
+
+  .scene-progress{
+    display:flex;
+    gap:6px;
+    padding:0 2px;
+  }
+  .scene-progress span{
+    flex:1;
+    height:4px;
+    border-radius:3px;
+    background:rgba(140,180,230,0.18);
+    overflow:hidden;
+  }
+  .scene-progress span i{
+    display:block;height:100%;width:0%;
+    background:linear-gradient(90deg,var(--blue),var(--green));
+    transition:width .4s ease;
+  }
+
+  .panel{
+    background:var(--glass);
+    border:1px solid var(--glass-border);
+    border-radius:20px;
+    padding:16px 16px 18px;
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+    box-shadow:0 8px 30px rgba(0,0,0,0.25);
+  }
+  .patient{
+    display:flex;
+    gap:12px;
+    align-items:flex-start;
+  }
+  .patient .avatar{
+    width:46px;height:46px;border-radius:14px;
+    background:linear-gradient(145deg,var(--blue),#2a5cc9);
+    display:flex;align-items:center;justify-content:center;
+    font-size:20px;flex-shrink:0;
+  }
+  .patient h2{margin:0 0 3px;font-size:15px;font-weight:700;}
+  .patient p{margin:0;font-size:12.5px;color:var(--ink-dim);line-height:1.5;}
+
+  .step-label{
+    font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--green);font-weight:700;margin-bottom:6px;
+  }
+  .step-title{font-size:16.5px;font-weight:700;margin:0 0 6px;line-height:1.35;}
+  .step-desc{font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin:0 0 16px;}
+
+  /* Gesture lift zone (used for lifting / tilting / pulling) */
+  .lift-zone{
+    position:relative;
+    height:210px;
+    border-radius:16px;
+    background:rgba(6,16,34,0.45);
+    border:1px solid rgba(140,180,230,0.18);
+    overflow:hidden;
+    touch-action:none;
+    user-select:none;
+  }
+  .lift-track{
+    position:absolute;
+    left:50%;top:14px;bottom:14px;
+    width:6px;
+    transform:translateX(-50%);
+    background:rgba(140,180,230,0.15);
+    border-radius:4px;
+  }
+  .lift-fill{
+    position:absolute;bottom:0;left:0;right:0;
+    height:0%;
+    border-radius:4px;
+    background:linear-gradient(180deg,var(--green),var(--blue));
+  }
+  .lift-handle{
+    position:absolute;left:50%;
+    width:64px;height:64px;
+    transform:translate(-50%,50%);
+    bottom:14px;
+    border-radius:50%;
+    background:radial-gradient(circle at 32% 28%,#dfe9fb,#7fa3e6 70%);
+    box-shadow:0 6px 18px rgba(0,0,0,0.4);
+    display:flex;align-items:center;justify-content:center;
+    font-size:24px;
+    cursor:grab;
+  }
+  .lift-caption{
+    position:absolute;top:10px;left:0;right:0;
+    text-align:center;font-size:11px;color:var(--ink-dim);
+    letter-spacing:.06em;text-transform:uppercase;
+  }
+  .lift-status{
+    position:absolute;bottom:10px;left:0;right:0;
+    text-align:center;font-size:12px;color:var(--ink-dim);
+  }
+  .step-counter{
+    position:absolute;top:10px;right:12px;
+    font-size:11px;color:var(--ink-dim);
+    background:rgba(0,0,0,0.25);
+    padding:3px 8px;border-radius:8px;
+    z-index:3;
+  }
+
+  /* Obstacle canvas (real wheelchair + curb) */
+  .obstacle-wrap{
+    position:relative;
+    border-radius:16px;
+    background:rgba(6,16,34,0.45);
+    border:1px solid rgba(140,180,230,0.18);
+    overflow:hidden;
+    touch-action:none;
+    user-select:none;
+  }
+  .obstacle-wrap canvas{
+    display:block;
+    width:100%;
+    height:190px;
+  }
+  .obstacle-caption{
+    position:absolute;top:10px;left:0;right:0;
+    text-align:center;font-size:11px;color:var(--ink-dim);
+    letter-spacing:.06em;text-transform:uppercase;
+    z-index:3;pointer-events:none;
+  }
+  .obstacle-help{
+    position:absolute;bottom:8px;left:0;right:0;
+    text-align:center;font-size:11px;color:var(--ink-dim);
+    pointer-events:none;
+  }
+
+  .hint{
+    margin-top:12px;
+    font-size:12px;
+    color:var(--ink-dim);
+    text-align:center;
+  }
+
+  .choices{display:flex;flex-direction:column;gap:10px;}
+  .choice-btn{
+    text-align:left;
+    padding:13px 14px;
+    border-radius:14px;
+    border:1px solid rgba(140,180,230,0.25);
+    background:rgba(255,255,255,0.03);
+    color:var(--ink);
+    font-size:13.5px;
+    font-weight:600;
+    line-height:1.4;
+    -webkit-appearance:none;
+    appearance:none;
+    width:100%;
+  }
+  .choice-btn:active{background:rgba(255,255,255,0.09);}
+  .choice-btn .sub{
+    display:block;
+    margin-top:3px;
+    font-size:11.5px;
+    font-weight:400;
+    color:var(--ink-dim);
+  }
+
+  .feedback{
+    display:none;
+    margin-top:14px;
+    padding:14px 15px;
+    border-radius:14px;
+    border:1px solid var(--glass-border);
+  }
+  .feedback.show{display:block;}
+  .feedback.good{background:rgba(47,191,143,0.12);border-color:rgba(47,191,143,0.4);}
+  .feedback.risk{background:rgba(226,88,107,0.12);border-color:rgba(226,88,107,0.4);}
+  .feedback.warn{background:rgba(242,181,60,0.12);border-color:rgba(242,181,60,0.45);}
+  .feedback .tag{
+    font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  .feedback.good .tag{color:var(--green);}
+  .feedback.risk .tag{color:var(--red);}
+  .feedback.warn .tag{color:var(--amber);}
+  .feedback p{margin:0;font-size:13px;line-height:1.55;color:var(--ink);}
+
+  .vibe-meter{
+    display:flex;align-items:center;gap:8px;
+    margin-top:10px;
+    font-size:11px;color:var(--ink-dim);
+  }
+  .vibe-bar{
+    flex:1;height:10px;border-radius:6px;
+    background:rgba(255,255,255,0.06);
+    overflow:hidden;
+  }
+  .vibe-bar i{
+    display:block;height:100%;width:0%;
+    background:linear-gradient(90deg,var(--amber),var(--red));
+    transition:width .15s ease;
+  }
+
+  .next-btn{
+    margin-top:14px;
+    width:100%;
+    padding:13px;
+    border:none;
+    border-radius:14px;
+    font-size:14px;
+    font-weight:700;
+    background:linear-gradient(135deg,var(--blue),#2a5cc9);
+    color:#fff;
+    display:none;
+  }
+  .next-btn.show{display:block;}
+
+  footer{
+    text-align:center;
+    font-size:11px;
+    color:var(--ink-dim);
+    padding-top:6px;
+  }
+
+  /* Home / scene select */
+  .scene-card{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    padding:15px;
+    border-radius:16px;
+    border:1px solid var(--glass-border);
+    background:rgba(255,255,255,0.03);
+    text-align:left;
+    width:100%;
+  }
+  .scene-card .ic{
+    width:44px;height:44px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:20px;flex-shrink:0;
+    background:linear-gradient(145deg,var(--blue),#2a5cc9);
+  }
+  .scene-card h3{margin:0 0 3px;font-size:14.5px;font-weight:700;}
+  .scene-card p{margin:0;font-size:12px;color:var(--ink-dim);line-height:1.45;}
+
+  /* Nahlás a poraď sa */
+  .capture-box{
+    border:1.5px dashed rgba(140,180,230,0.35);
+    border-radius:16px;
+    padding:18px;
+    text-align:center;
+  }
+  .capture-box img{
+    max-width:100%;
+    border-radius:12px;
+    margin-top:10px;
+    display:block;
+  }
+  .cap-btn{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:11px 16px;
+    border-radius:12px;
+    border:1px solid var(--glass-border);
+    background:rgba(255,255,255,0.05);
+    color:var(--ink);
+    font-size:13px;
+    font-weight:700;
+    margin:4px;
+  }
+  .cap-btn.primary{
+    background:linear-gradient(135deg,var(--blue),#2a5cc9);
+    border:none;
+  }
+  .loc-pill{
+    display:inline-block;
+    margin-top:8px;
+    font-size:11.5px;
+    color:var(--green);
+    background:rgba(47,191,143,0.12);
+    border:1px solid rgba(47,191,143,0.35);
+    padding:4px 10px;
+    border-radius:20px;
+  }
+  .note-box{
+    margin-top:12px;
+    font-size:11.5px;
+    color:var(--ink-dim);
+    line-height:1.5;
+    background:rgba(255,255,255,0.03);
+    border-radius:10px;
+    padding:10px 12px;
+  }
+  .spinner{
+    width:16px;height:16px;
+    border-radius:50%;
+    border:2px solid rgba(255,255,255,0.3);
+    border-top-color:#fff;
+    display:inline-block;
+    animation:spin .7s linear infinite;
+    vertical-align:middle;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .ai-answer{
+    margin-top:14px;
+    padding:14px 15px;
+    border-radius:14px;
+    background:rgba(79,140,255,0.1);
+    border:1px solid rgba(79,140,255,0.35);
+    font-size:13px;
+    line-height:1.6;
+    white-space:pre-wrap;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="titlewrap">
+      <div class="eyebrow" id="eyebrow">Help To Go — Simulátor osobnej asistencie</div>
+      <h1 id="pageTitle">Vyber scénu</h1>
+    </div>
+    <button class="menu-btn" id="menuBtn">← Scény</button>
+  </header>
+
+  <div class="lang-switch" id="langSwitch">
+    <button class="lang-btn" data-lang="sk">SK</button>
+    <button class="lang-btn" data-lang="cs">CS</button>
+    <button class="lang-btn" data-lang="en">EN</button>
+    <button class="lang-btn" data-lang="de">DE</button>
+  </div>
+
+  <div class="scene-progress" id="progressWrap" style="display:none;">
+    <span><i id="p1"></i></span>
+    <span><i id="p2"></i></span>
+    <span><i id="p3"></i></span>
+    <span><i id="p4"></i></span>
+  </div>
+
+  <div class="panel" id="patientPanel" style="display:none;">
+    <div class="patient">
+      <div class="avatar" id="avatarIcon">🧑‍🦽</div>
+      <div>
+        <h2 id="patientName"></h2>
+        <p id="patientDesc"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div id="home" style="display:flex;flex-direction:column;gap:12px;"></div>
+
+  <div class="panel" id="stepPanel" style="display:none;">
+    <div class="step-label" id="stepLabel">Krok 1 / 3</div>
+    <h3 class="step-title" id="stepTitle"></h3>
+    <p class="step-desc" id="stepDesc"></p>
+
+    <div id="stepBody"></div>
+
+    <div class="feedback" id="feedback">
+      <div class="tag" id="fbTag"></div>
+      <p id="fbText"></p>
+      <div class="vibe-meter" id="vibeMeterWrap" style="display:none;">
+        <span id="vibeMeterLabel">Haptická odozva</span>
+        <div class="vibe-bar"><i id="vibeBar"></i></div>
+      </div>
+    </div>
+
+    <button class="next-btn" id="nextBtn">Pokračovať</button>
+  </div>
+
+  <footer id="footerNote">Vyskúšaj na telefóne — appka pri krokoch zapína vibrácie zariadenia.</footer>
+</div>
+
+<script>
+/* ============== I18N ============== */
+const TXT = {
+ui: {
+  selectScene:{ sk:'Vyber scénu', cs:'Vyberte scénu', en:'Choose a scene', de:'Szene wählen' },
+  backToScenes:{ sk:'← Scény', cs:'← Scény', en:'← Scenes', de:'← Szenen' },
+  continueBtn:{ sk:'Pokračovať', cs:'Pokračovat', en:'Continue', de:'Weiter' },
+  stepWord:{ sk:'Krok', cs:'Krok', en:'Step', de:'Schritt' },
+  sceneDoneLabel:{ sk:'Scéna dokončená', cs:'Scéna dokončena', en:'Scene complete', de:'Szene abgeschlossen' },
+  sceneDoneTitle:{ sk:'Hotovo ✅', cs:'Hotovo ✅', en:'Done ✅', de:'Fertig ✅' },
+  vibeMeterLabel:{ sk:'Haptická odozva', cs:'Haptická odezva', en:'Haptic feedback', de:'Haptisches Feedback' },
+  footerNote:{ sk:'Vyskúšaj na telefóne — appka pri krokoch zapína vibrácie zariadenia.', cs:'Vyzkoušej na telefonu — appka u kroků zapíná vibrace zařízení.', en:'Try it on your phone — the app triggers device vibration at each step.', de:'Probier es auf dem Handy aus — die App löst bei jedem Schritt eine Vibration aus.' },
+},
+scenes: {
+  principy: {
+    cardTitle:{ sk:'Princípy osobnej asistencie', cs:'Principy osobní asistence', en:'Principles of personal assistance', de:'Grundsätze der persönlichen Assistenz' },
+    cardDesc:{ sk:'Nepísané pravidlá vzťahu asistent–klient, oplatí sa prečítať pred tréningom.', cs:'Nepsaná pravidla vztahu asistent–klient, vyplatí se přečíst před tréninkem.', en:'Unwritten rules of the assistant–client relationship — worth reading before training.', de:'Ungeschriebene Regeln der Beziehung zwischen Assistenz und Klient — lesenswert vor dem Training.' },
+    sceneTitle:{ sk:'Princípy osobnej asistencie', cs:'Principy osobní asistence', en:'Principles of personal assistance', de:'Grundsätze der persönlichen Assistenz' },
+    patientName:{ sk:'Skôr než začneš', cs:'Než začneš', en:'Before you start', de:'Bevor du beginnst' },
+    patientDesc:{ sk:'Tieto princípy vychádzajú zo skúsenosti človeka, ktorý osobnú asistenciu sám dlhodobo využíva.', cs:'Tyto principy vycházejí ze zkušenosti člověka, který osobní asistenci sám dlouhodobě využívá.', en:'These principles come from the lived experience of someone who has relied on personal assistance long-term.', de:'Diese Grundsätze beruhen auf der Erfahrung einer Person, die persönliche Assistenz selbst langfristig in Anspruch nimmt.' },
+    outro:{ sk:null, cs:null, en:null, de:null },
+  },
+  myty: {
+    cardTitle:{ sk:'Pohľad zvonku: Mýty', cs:'Pohled zvenku: Mýty', en:'Outside view: Myths', de:'Blick von außen: Mythen' },
+    cardDesc:{ sk:'Bežné predstavy o ľuďoch s hendikepom, ktoré nesedia s realitou.', cs:'Běžné představy o lidech s hendikepem, které neodpovídají realitě.', en:'Common assumptions about disabled people that don\u2019t match reality.', de:'Verbreitete Annahmen über Menschen mit Behinderung, die nicht der Realität entsprechen.' },
+    sceneTitle:{ sk:'Pohľad zvonku: Mýty', cs:'Pohled zvenku: Mýty', en:'Outside view: Myths', de:'Blick von außen: Mythen' },
+    patientName:{ sk:'Ako nás vidí spoločnosť', cs:'Jak nás vidí společnost', en:'How society sees us', de:'Wie die Gesellschaft uns sieht' },
+    patientDesc:{ sk:'Postrehy človeka, ktorý osobnú asistenciu sám dlhodobo využíva, o bežných predsudkoch.', cs:'Postřehy člověka, který osobní asistenci sám dlouhodobě využívá, o běžných předsudcích.', en:'Observations on common prejudice from someone who has relied on personal assistance long-term.', de:'Beobachtungen zu verbreiteten Vorurteilen von jemandem, der persönliche Assistenz selbst langfristig nutzt.' },
+    outro:{ sk:null, cs:null, en:null, de:null },
+  },
+  presun: {
+    cardTitle:{ sk:'Presun z vozíka na lôžko', cs:'Přesun z vozíku na lůžko', en:'Transfer from wheelchair to bed', de:'Transfer vom Rollstuhl ins Bett' },
+    cardDesc:{ sk:'Pristavenie vozíka, gestami ovládaný zdvih, uloženie do postele.', cs:'Přistavení vozíku, gesty ovládaný zvedák, uložení do postele.', en:'Positioning the chair, gesture-controlled lift, placing into bed.', de:'Rollstuhl positionieren, gestengesteuertes Heben, ins Bett legen.' },
+    patientName:{ sk:'Klient: Milan, 58', cs:'Klient: Milan, 58', en:'Client: Milan, 58', de:'Klient: Milan, 58' },
+    patientDesc:{ sk:'Spastická kvadruparéza po úraze miechy. Čiastočne ovláda ruky, nohy neudrží váhu.', cs:'Spastická kvadruparéza po úrazu míchy. Částečně ovládá ruce, nohy neudrží váhu.', en:'Spastic quadriparesis after spinal injury. Partial arm control, legs cannot bear weight.', de:'Spastische Tetraparese nach Rückenmarksverletzung. Teilweise Armkontrolle, Beine tragen kein Gewicht.' },
+    outro:{ sk:'Koniec scény. Ďalšie kroky (zdvíhacie zariadenie, odsatie tracheostómie) môžu pribudnúť rovnakým spôsobom.', cs:'Konec scény. Další kroky (zvedací zařízení, odsátí tracheostomie) mohou přibýt stejným způsobem.', en:'End of scene. More steps (hoist, tracheostomy suctioning) can be added the same way.', de:'Ende der Szene. Weitere Schritte (Hebelift, Absaugen eines Tracheostomas) können ebenso ergänzt werden.' },
+  },
+  cestovanie: {
+    cardTitle:{ sk:'Cestovanie s mechanickým vozíkom', cs:'Cestování s mechanickým vozíkem', en:'Travelling with a manual wheelchair', de:'Unterwegs mit dem Rollstuhl' },
+    cardDesc:{ sk:'Obrubníky rôznej výšky a núdzové zdolanie schodov s asistentom.', cs:'Obrubníky různé výšky a nouzové zdolání schodů s asistentem.', en:'Curbs of different heights and emergency stair-climbing with an assistant.', de:'Bordsteine unterschiedlicher Höhe und Notfall-Treppensteigen mit Assistenz.' },
+    sceneTitle:{ sk:'Cestovanie s vozíkom', cs:'Cestování s vozíkem', en:'Travelling with the wheelchair', de:'Unterwegs mit dem Rollstuhl' },
+    patientName:{ sk:'Trasa: chodník do centra', cs:'Trasa: chodník do centra', en:'Route: pavement into town', de:'Strecke: Gehweg ins Zentrum' },
+    patientDesc:{ sk:'Nespevnený úsek, nízky aj vysoký obrubník, krátke schodisko bez rampy.', cs:'Nezpevněný úsek, nízký i vysoký obrubník, krátké schodiště bez rampy.', en:'Unpaved section, a low and a high curb, a short staircase with no ramp.', de:'Unbefestigter Abschnitt, ein niedriger und ein hoher Bordstein, kurze Treppe ohne Rampe.' },
+    outro:{ sk:'Koniec scény. Appka pripomína: fyzický limit asistenta je vždy nadradený nad "ako to gesto vyzerá".', cs:'Konec scény. Appka připomíná: fyzický limit asistenta je vždy nadřazený nad "jak to gesto vypadá".', en:'End of scene. Reminder: the assistant’s physical limit always outweighs "how good the gesture looked".', de:'Ende der Szene. Hinweis: Das körperliche Limit der Assistenzperson steht immer über "wie gut die Geste aussah".' },
+  },
+  oblekanie: {
+    cardTitle:{ sk:'Obliekanie a vyzliekanie', cs:'Oblékání a svlékání', en:'Dressing and undressing', de:'An- und Ausziehen' },
+    cardDesc:{ sk:'Určenie horšej a lepšej končatiny a správne poradie pri obliekaní/vyzliekaní.', cs:'Určení horší a lepší končetiny a správné pořadí při oblékání/svlékání.', en:'Identifying the weaker and stronger limb and the right order for dressing/undressing.', de:'Die schwächere und stärkere Extremität erkennen und die richtige Reihenfolge beim An-/Ausziehen.' },
+    patientName:{ sk:'Klientka: Zita, 71', cs:'Klientka: Zita, 71', en:'Client: Zita, 71', de:'Klientin: Zita, 71' },
+    patientDesc:{ sk:'Stav po mozgovej príhode, pravostranná/ľavostranná hemiparéza (uprav podľa kroku 1).', cs:'Stav po cévní mozkové příhodě, pravostranná/levostranná hemiparéza (uprav podle kroku 1).', en:'Post-stroke, right- or left-sided hemiparesis (depends on step 1).', de:'Zustand nach Schlaganfall, rechts- oder linksseitige Hemiparese (je nach Schritt 1).' },
+    outro:{ sk:'Koniec scény. Zapamätaj si pravidlo: horšia končatina prvá pri obliekaní, posledná pri vyzliekaní — pokiaľ klient sám nerozhodne inak.', cs:'Konec scény. Zapamatuj si pravidlo: horší končetina první při oblékání, poslední při svlékání — pokud klient sám nerozhodne jinak.', en:'End of scene. Remember: weaker limb first when dressing, last when undressing — unless the client decides otherwise.', de:'Ende der Szene. Merke: schwächere Extremität zuerst beim Anziehen, zuletzt beim Ausziehen — sofern die Klientin nichts anderes entscheidet.' },
+  },
+  nahlasenie: {
+    cardTitle:{ sk:'Nahlás a poraď sa', cs:'Nahlas a poraď se', en:'Report & get advice', de:'Melden & Rat holen' },
+    cardDesc:{ sk:'Odfoť reálnu prekážku, appka pridá polohu a ponúkne odporúčanie.', cs:'Vyfoť reálnou překážku, appka přidá polohu a nabídne doporučení.', en:'Photograph a real obstacle, add your location, get a recommendation.', de:'Fotografiere ein echtes Hindernis, füge den Standort hinzu, erhalte eine Empfehlung.' },
+    patientName:{ sk:'Reálna situácia v teréne', cs:'Reálná situace v terénu', en:'Real situation on the ground', de:'Reale Situation vor Ort' },
+    patientDesc:{ sk:'Odfoť prekážku alebo problém, ktorý práve riešiš — appka sa pozrie na fotku a navrhne postup.', cs:'Vyfoť překážku nebo problém, který právě řešíš — appka se podívá na fotku a navrhne postup.', en:'Photograph the obstacle or problem you’re facing right now — the app will look at the photo and suggest a way forward.', de:'Fotografiere das Hindernis oder Problem, mit dem du gerade zu tun hast — die App sieht sich das Foto an und schlägt ein Vorgehen vor.' },
+    outro:{ sk:null, cs:null, en:null, de:null },
+  },
+  zazitkova: {
+    cardTitle:{ sk:'Zážitková asistencia', cs:'Zážitková asistence', en:'Shared-experience assistance', de:'Erlebnis-Assistenz' },
+    cardDesc:{ sk:'Spoj sa s niekým na spoločný zážitok — kino, koncert, výlet.', cs:'Spoj se s někým na společný zážitek — kino, koncert, výlet.', en:'Connect with someone for a shared experience — cinema, concert, a trip.', de:'Verbinde dich mit jemandem für ein gemeinsames Erlebnis — Kino, Konzert, Ausflug.' },
+    sceneTitle:{ sk:'Zážitková asistencia', cs:'Zážitková asistence', en:'Shared-experience assistance', de:'Erlebnis-Assistenz' },
+    patientName:{ sk:'Komunitná nástenka', cs:'Komunitní nástěnka', en:'Community board', de:'Community-Pinnwand' },
+    patientDesc:{ sk:'Napíš, na čo ideš a s čím by sa zišla pomoc, alebo ponúkni pomoc niekomu inému.', cs:'Napiš, na co jdeš a s čím by se hodila pomoc, nebo nabídni pomoc někomu jinému.', en:'Post what you\u2019re going to and what help would be useful, or offer to help someone else.', de:'Schreibe, wohin du gehst und wobei Hilfe nützlich wäre, oder biete jemand anderem Hilfe an.' },
+    outro:{ sk:null, cs:null, en:null, de:null },
+  },
+},
+presun: {
+  step0: {
+    label:{ sk:'Krok 1 / 3 — Príprava', cs:'Krok 1 / 3 — Příprava', en:'Step 1 / 3 — Preparation', de:'Schritt 1 / 3 — Vorbereitung' },
+    title:{ sk:'Ako pristavíš vozík k lôžku?', cs:'Jak přistavíš vozík k lůžku?', en:'How do you position the wheelchair by the bed?', de:'Wie stellst du den Rollstuhl ans Bett?' },
+    desc:{ sk:'Milan sedí vo vozíku vedľa postele. Vyber postup.', cs:'Milan sedí ve vozíku vedle postele. Vyber postup.', en:'Milan is sitting in the wheelchair next to the bed. Choose an approach.', de:'Milan sitzt im Rollstuhl neben dem Bett. Wähle ein Vorgehen.' },
+    choices: [
+      { key:'good', label:{ sk:'Vozík pod uhlom cca 30–45° k posteli, zabrzdený, opierky rúk odklopené', cs:'Vozík pod úhlem cca 30–45° k posteli, zabrzděný, opěrky rukou odklopené', en:'Chair at roughly 30–45° to the bed, brakes on, armrests folded away', de:'Rollstuhl im Winkel von ca. 30–45° zum Bett, gebremst, Armlehnen weggeklappt' },
+        fbTag:{ sk:'Správny postup', cs:'Správný postup', en:'Correct approach', de:'Richtiges Vorgehen' },
+        fbText:{ sk:'Uhol 30–45° skracuje dráhu presunu a znižuje riziko pretočenia. Odklopené opierky umožňujú bočný presun bez nárazu do ruky. Zabrzdenie je nutné vždy.', cs:'Úhel 30–45° zkracuje dráhu přesunu a snižuje riziko převrácení. Odklopené opěrky umožňují boční přesun bez nárazu do ruky. Zabrzdění je nutné vždy.', en:'A 30–45° angle shortens the transfer distance and reduces the risk of tipping. Folded-away armrests allow a side transfer without hitting the arm. Brakes must always be on.', de:'Der Winkel von 30–45° verkürzt den Transferweg und verringert das Kipprisiko. Weggeklappte Armlehnen erlauben einen seitlichen Transfer ohne Anstoßen des Arms. Die Bremse muss immer aktiviert sein.' },
+        vibe:[40,30,40] },
+      { key:'risk1', label:{ sk:'Vozík rovnobežne s posteľou, brzdy zaisté, opierky ponechané', cs:'Vozík rovnoběžně s postelí, brzdy zajištěné, opěrky ponechané', en:'Chair parallel to the bed, brakes on, armrests left in place', de:'Rollstuhl parallel zum Bett, Bremse an, Armlehnen belassen' },
+        fbTag:{ sk:'Funguje, ale nie optimálne', cs:'Funguje, ale není to optimální', en:'Works, but not ideal', de:'Funktioniert, aber nicht optimal' },
+        fbText:{ sk:'Pri rovnobežnom postavení je dráha presunu dlhšia a namáhavejšia pre chrbát asistenta aj klienta. Ponechané opierky navyše prekážajú pri bočnom presune.', cs:'Při rovnoběžném postavení je dráha přesunu delší a náročnější pro záda asistenta i klienta. Ponechané opěrky navíc překážejí při bočním přesunu.', en:'A parallel position makes the transfer path longer and harder on both backs. Armrests left in place also get in the way of a side transfer.', de:'Bei paralleler Aufstellung ist der Transferweg länger und für beide Rücken anstrengender. Belassene Armlehnen behindern zudem den seitlichen Transfer.' },
+        vibe:[120] },
+      { key:'risk2', label:{ sk:'Vozík čo najbližšie kolmo k posteli, brzdy nezaistené (ušetrí to čas)', cs:'Vozík co nejblíže kolmo k posteli, brzdy nezajištěné (ušetří to čas)', en:'Chair as close and perpendicular to the bed as possible, brakes off (to save time)', de:'Rollstuhl möglichst nah und rechtwinklig zum Bett, Bremse gelöst (spart Zeit)' },
+        fbTag:{ sk:'Riziko pádu', cs:'Riziko pádu', en:'Fall risk', de:'Sturzrisiko' },
+        fbText:{ sk:'Nezaistené brzdy sú najčastejšou príčinou pádu pri presune — vozík sa pri záťaži odsunie spod klienta. Toto sa v realite nesmie stať nikdy, aj keď „to ušetrí čas“.', cs:'Nezajištěné brzdy jsou nejčastější příčinou pádu při přesunu — vozík se pod zátěží odsune zpod klienta. V realitě se to nesmí stát nikdy, i kdyby to „ušetřilo čas“.', en:'Unlocked brakes are the most common cause of falls during a transfer — the chair slides out from under the client under load. This must never happen, even to "save time".', de:'Ungebremste Räder sind die häufigste Ursache für Stürze beim Transfer — der Rollstuhl rutscht unter Belastung unter dem Klienten weg. Das darf nie passieren, auch nicht um "Zeit zu sparen".' },
+        vibe:[200,80,200] },
+    ]
+  },
+  step1: {
+    label:{ sk:'Krok 2 / 3 — Zdvihnutie', cs:'Krok 2 / 3 — Zvednutí', en:'Step 2 / 3 — Lifting', de:'Schritt 2 / 3 — Anheben' },
+    title:{ sk:'Podrž a pomaly zdvihni', cs:'Podrž a pomalu zvedni', en:'Hold and lift slowly', de:'Halten und langsam anheben' },
+    desc:{ sk:'Ťahaj gombík nahor rovnomernou rýchlosťou — tak, ako by si niesol váhu tela.', cs:'Táhni knoflík nahoru rovnoměrnou rychlostí — tak, jako bys nesl váhu těla.', en:'Drag the handle up at a steady pace — as if you were carrying the person’s weight.', de:'Ziehe den Griff mit gleichmäßigem Tempo nach oben — so, als würdest du das Körpergewicht tragen.' },
+    caption:{ sk:'Ťahaj pomaly nahor', cs:'Táhni pomalu nahoru', en:'Drag slowly upward', de:'Langsam nach oben ziehen' },
+    hint:{ sk:'Asistent drží klienta v páse, klient sa pridŕža za plecia asistenta — nikdy nie za krk.', cs:'Asistent drží klienta v pase, klient se přidržuje za ramena asistenta — nikdy ne za krk.', en:'The assistant holds the client at the waist; the client holds onto the assistant’s shoulders — never the neck.', de:'Die Assistenzperson hält den Klienten an der Taille, der Klient hält sich an den Schultern der Assistenzperson fest — niemals am Hals.' },
+    riskTag:{ sk:'Príliš rýchly, trhavý pohyb', cs:'Příliš rychlý, trhavý pohyb', en:'Too fast, jerky movement', de:'Zu schnelle, ruckartige Bewegung' },
+    riskText:{ sk:'Prudké zdvihnutie zaťaží driek asistenta aj klienta a hrozí strata rovnováhy. Zdvíhaj plynulo, s výdychom, nohami — nie chrbtom.', cs:'Prudké zvednutí zatíží záda asistenta i klienta a hrozí ztráta rovnováhy. Zvedej plynule, s výdechem, nohama — ne zády.', en:'A sudden lift strains both backs and risks loss of balance. Lift smoothly, exhaling, using your legs — not your back.', de:'Ein ruckartiges Anheben belastet den Rücken beider Personen und birgt die Gefahr von Gleichgewichtsverlust. Hebe gleichmäßig, mit Ausatmen, aus den Beinen — nicht aus dem Rücken.' },
+    goodTag:{ sk:'Plynulý, bezpečný zdvih', cs:'Plynulé, bezpečné zvednutí', en:'Smooth, safe lift', de:'Sanftes, sicheres Anheben' },
+    goodText:{ sk:'Rovnomerné tempo dáva klientovi čas prispôsobiť sa a asistentovi umožňuje zdvíhať silou nôh, nie chrbta.', cs:'Rovnoměrné tempo dává klientovi čas přizpůsobit se a asistentovi umožňuje zvedat silou nohou, ne zad.', en:'A steady pace gives the client time to adjust and lets the assistant lift with leg strength, not the back.', de:'Ein gleichmäßiges Tempo gibt dem Klienten Zeit, sich anzupassen, und ermöglicht der Assistenzperson, mit Beinkraft statt mit dem Rücken zu heben.' },
+  },
+  step2: {
+    label:{ sk:'Krok 3 / 3 — Uloženie', cs:'Krok 3 / 3 — Uložení', en:'Step 3 / 3 — Positioning', de:'Schritt 3 / 3 — Lagerung' },
+    title:{ sk:'Milan je na okraji postele. Čo teraz?', cs:'Milan je na okraji postele. Co teď?', en:'Milan is at the edge of the bed. What now?', de:'Milan liegt am Bettrand. Was jetzt?' },
+    desc:{ sk:'Vyber ďalší krok pred jeho uložením do finálnej polohy.', cs:'Vyber další krok před jeho uložením do finální polohy.', en:'Choose the next step before settling him into the final position.', de:'Wähle den nächsten Schritt, bevor er in die endgültige Position gebracht wird.' },
+    choices: [
+      { key:'good', label:{ sk:'Otočíš ho na bok cez rameno a panvu naraz, podložíš vankúšom medzi kolená', cs:'Otočíš ho na bok přes rameno a pánev najednou, podložíš polštářem mezi kolena', en:'Roll him onto his side, shoulder and hip together, cushion between the knees', de:'Ihn gleichzeitig über Schulter und Becken auf die Seite drehen, Kissen zwischen die Knie legen' },
+        fbTag:{ sk:'Bezpečné a šetrné', cs:'Bezpečné a šetrné', en:'Safe and gentle', de:'Sicher und schonend' },
+        fbText:{ sk:'Otočenie „v jednom kuse“ (rameno + panva spolu) chráni chrbticu pred krútením. Vankúš medzi kolenami znižuje tlak na kĺby a riziko preležanín.', cs:'Otočení „v jednom kuse“ (rameno + pánev najednou) chrání páteř před kroucením. Polštář mezi koleny snižuje tlak na klouby a riziko proleženin.', en:'Turning "as one unit" (shoulder plus hip together) protects the spine from twisting. A cushion between the knees reduces joint pressure and pressure-sore risk.', de:'Das Drehen "als Einheit" (Schulter und Becken zusammen) schützt die Wirbelsäule vor Verdrehung. Das Kissen zwischen den Knien reduziert den Gelenkdruck und das Dekubitusrisiko.' },
+        vibe:[40,30,40,30,80] },
+      { key:'risk1', label:{ sk:'Potiahneš ho len za ruku smerom do stredu postele', cs:'Potáhneš ho jen za ruku směrem do středu postele', en:'Pull him toward the middle of the bed by the arm only', de:'Ihn nur am Arm zur Bettmitte ziehen' },
+        fbTag:{ sk:'Riziko poranenia ramena', cs:'Riziko poranění ramene', en:'Shoulder injury risk', de:'Verletzungsrisiko für die Schulter' },
+        fbText:{ sk:'Ťahanie len za ruku preťažuje ramenný kĺb a môže spôsobiť subluxáciu, najmä pri spasticite.', cs:'Tahání jen za ruku přetěžuje ramenní kloub a může způsobit subluxaci, zejména při spasticitě.', en:'Pulling by the arm alone overloads the shoulder joint and can cause subluxation, especially with spasticity.', de:'Das alleinige Ziehen am Arm überlastet das Schultergelenk und kann besonders bei Spastik zu einer Subluxation führen.' },
+        vibe:[200,80,200] },
+      { key:'risk2', label:{ sk:'Necháš ho na okraji, poloha sa dorieši neskôr', cs:'Necháš ho na okraji, poloha se dořeší později', en:'Leave him at the edge, sort out the position later', de:'Ihn am Rand lassen, die Position später klären' },
+        fbTag:{ sk:'Riziko pádu z postele', cs:'Riziko pádu z postele', en:'Risk of falling off the bed', de:'Risiko, aus dem Bett zu fallen' },
+        fbText:{ sk:'Klient ponechaný na okraji postele môže spadnúť aj pri malom pohybe. Poloha sa musí doriešiť hneď, nie „neskôr“.', cs:'Klient ponechaný na okraji postele může spadnout i při malém pohybu. Poloha se musí dořešit hned, ne „později“.', en:'A client left at the edge of the bed can fall with even a small movement. The position must be settled right away, not "later".', de:'Ein Klient, der am Bettrand bleibt, kann schon bei einer kleinen Bewegung fallen. Die Position muss sofort geklärt werden, nicht "später".' },
+        vibe:[220,100,220] },
+    ]
+  }
+},
+cestovanie: {
+  step0: {
+    label:{ sk:'Krok 1 / 4 — Zhodnoť situáciu', cs:'Krok 1 / 4 — Zhodnoť situaci', en:'Step 1 / 4 — Assess the situation', de:'Schritt 1 / 4 — Situation einschätzen' },
+    title:{ sk:'Aký je pomer síl medzi tebou a klientom?', cs:'Jaký je poměr sil mezi tebou a klientem?', en:'What’s the strength ratio between you and the client?', de:'Wie ist das Kräfteverhältnis zwischen dir und dem Klienten?' },
+    desc:{ sk:'Pred prekonávaním prekážok si čestne priznaj vlastné limity — od toho sa odvíja, čo je bezpečné skúšať.', cs:'Před překonáváním překážek si čestně přiznej vlastní limity — od toho se odvíjí, co je bezpečné zkoušet.', en:'Before tackling obstacles, be honest about your own limits — that determines what’s safe to attempt.', de:'Sei dir vor dem Überwinden von Hindernissen ehrlich über deine eigenen Grenzen bewusst — davon hängt ab, was sicher ist.' },
+    choices: [
+      { key:'ok', label:{ sk:'Zvládnem uniesť/udržať váhu klienta aj vozíka', cs:'Zvládnu unést/udržet váhu klienta i vozíku', en:'I can lift/hold the weight of the client and the chair', de:'Ich kann das Gewicht von Klient und Rollstuhl tragen/halten' },
+        sub:{ sk:'Som fyzicky pripravený/á na naklápanie a prípadné núdzové techniky.', cs:'Jsem fyzicky připraven/a na naklápění a případné nouzové techniky.', en:'I’m physically prepared for tilting and possible emergency techniques.', de:'Ich bin körperlich auf das Kippen und mögliche Notfalltechniken vorbereitet.' },
+        fbTag:{ sk:'Dobrý predpoklad', cs:'Dobrý předpoklad', en:'Good starting point', de:'Gute Voraussetzung' },
+        fbText:{ sk:'Pri primeranom pomere síl sú techniky naklápania na zadné kolesá bezpečne zvládnuteľné. Aj tak platí: pri pochybnostiach radšej hľadaj alternatívu.', cs:'Při přiměřeném poměru sil jsou techniky naklápění na zadní kola bezpečně zvládnutelné. I tak platí: při pochybnostech raději hledej alternativu.', en:'With a reasonable strength ratio, tilting techniques onto the rear wheels are manageable safely. Still, when in doubt, look for an alternative.', de:'Bei einem angemessenen Kräfteverhältnis sind Kipptechniken auf die Hinterräder sicher beherrschbar. Trotzdem gilt: im Zweifel lieber eine Alternative suchen.' },
+        vibe:[40,30,40] },
+      { key:'mismatch', label:{ sk:'Klient s vozíkom je výrazne ťažší ako ja', cs:'Klient s vozíkem je výrazně těžší než já', en:'The client and chair are significantly heavier than me', de:'Klient und Rollstuhl sind deutlich schwerer als ich' },
+        sub:{ sk:'Napr. 90 kg klient a 50 kg asistent/ka.', cs:'Např. 90 kg klient a 50 kg asistent/ka.', en:'E.g. a 90 kg client and a 50 kg assistant.', de:'Z. B. 90 kg Klient und 50 kg Assistenzperson.' },
+        fbTag:{ sk:'Dôležité uvedomenie', cs:'Důležité uvědomění', en:'Important realization', de:'Wichtige Erkenntnis' },
+        fbText:{ sk:'Pri výraznom nepomere síl niektoré núdzové techniky (najmä schody) nie sú bezpečné bez ohľadu na to, aké šikovné gesto predvedieš. Appka ti to pripomenie pri každej prekážke, kde to platí.', cs:'Při výrazném nepoměru sil nejsou některé nouzové techniky (zejména schody) bezpečné bez ohledu na to, jak šikovné gesto předvedeš. Appka ti to připomene u každé překážky, kde to platí.', en:'With a large strength mismatch, some emergency techniques (especially stairs) aren’t safe no matter how skilful your gesture is. The app will remind you wherever this applies.', de:'Bei einem großen Kräfteungleichgewicht sind manche Nottechniken (vor allem Treppen) unabhängig von der Geschicklichkeit unsicher. Die App erinnert dich bei jedem betroffenen Hindernis daran.' },
+        vibe:[150,60,150] },
+    ]
+  },
+  step1: {
+    label:{ sk:'Krok 2 / 4 — Nízky obrubník', cs:'Krok 2 / 4 — Nízký obrubník', en:'Step 2 / 4 — Low curb', de:'Schritt 2 / 4 — Niedriger Bordstein' },
+    title:{ sk:'Pred vami je nízky obrubník', cs:'Před vámi je nízký obrubník', en:'There’s a low curb ahead', de:'Vor euch liegt ein niedriger Bordstein' },
+    desc:{ sk:'Predné kolieska sú malé a otočné — pri náraze do hrany hrozí zaseknutie a pád klienta dopredu.', cs:'Přední kolečka jsou malá a otočná — při nárazu do hrany hrozí zaseknutí a pád klienta dopředu.', en:'The front casters are small and swivel — hitting the edge risks jamming and the client falling forward.', de:'Die Vorderräder sind klein und drehbar — beim Anstoßen an die Kante droht ein Festfahren und der Klient kann nach vorn fallen.' },
+    caption:{ sk:'Ťahaj prstom šikmo hore-dopredu', cs:'Táhni prstem šikmo nahoru-dopředu', en:'Drag your finger diagonally up-and-forward', de:'Ziehe den Finger schräg nach vorn oben' },
+    help:{ sk:'nahor = naklopenie na zadné kolesá · dopredu = pohyb k obrubníku', cs:'nahoru = naklopení na zadní kola · dopředu = pohyb k obrubníku', en:'up = tilt onto rear wheels · forward = move toward the curb', de:'nach oben = Kippen auf die Hinterräder · vorwärts = Bewegung zum Bordstein' },
+    successTag:{ sk:'Prekážka bezpečne zdolaná', cs:'Překážka bezpečně zdolána', en:'Obstacle cleared safely', de:'Hindernis sicher überwunden' },
+    successText:{ sk:'Naklopenie na zadné (väčšie) kolesá zdvihlo predné kolieska nad hranu obrubníka skôr, než k nej dorazili — takže nehrozilo zaseknutie ani pád dopredu.', cs:'Naklopení na zadní (větší) kola zvedlo přední kolečka nad hranu obrubníku dřív, než k ní dorazila — takže nehrozilo zaseknutí ani pád dopředu.', en:'Tilting onto the rear (larger) wheels lifted the front casters above the curb edge before reaching it — so there was no risk of jamming or falling forward.', de:'Das Kippen auf die (größeren) Hinterräder hob die Vorderräder über die Bordsteinkante, bevor sie diese erreichten — es bestand also kein Risiko des Festfahrens oder Vornüberfallens.' },
+    failTag:{ sk:'Predné koliesko narazilo do hrany', cs:'Přední kolečko narazilo do hrany', en:'The front caster hit the edge', de:'Das Vorderrad stieß an die Kante' },
+    failText:{ sk:'Vozík nebol dostatočne naklopený na zadné kolesá skôr, než predné koliesko dosiahlo obrubník — presne takto vzniká náhle zastavenie vpredu a pád klienta dopredu. Skús to nabudúce nakloniť skôr a viac.', cs:'Vozík nebyl dostatečně nakloněn na zadní kola dřív, než přední kolečko dosáhlo obrubníku — přesně takto vzniká náhlé zastavení vpředu a pád klienta dopředu. Zkus to příště naklonit dřív a víc.', en:'The chair wasn’t tilted enough onto the rear wheels before the front caster reached the curb — this is exactly how a sudden front stop and a forward fall happen. Try tilting sooner and further next time.', de:'Der Rollstuhl war nicht ausreichend auf die Hinterräder gekippt, bevor das Vorderrad den Bordstein erreichte — genau so entsteht ein plötzliches Anhalten vorn und ein Vornüberfallen. Versuche es nächstes Mal früher und stärker zu kippen.' },
+  },
+  step2: {
+    label:{ sk:'Krok 3 / 4 — Vysoký obrubník', cs:'Krok 3 / 4 — Vysoký obrubník', en:'Step 3 / 4 — High curb', de:'Schritt 3 / 4 — Hoher Bordstein' },
+    title:{ sk:'Tento obrubník je vyšší — čo urobíš?', cs:'Tento obrubník je vyšší — co uděláš?', en:'This curb is higher — what do you do?', de:'Dieser Bordstein ist höher — was tust du?' },
+    desc:{ sk:'Pri väčšej výške už čelné naklopenie dopredu nestačí.', cs:'Při větší výšce už čelní naklopení dopředu nestačí.', en:'At a greater height, tilting forward head-on is no longer enough.', de:'Bei größerer Höhe reicht das frontale Vorwärtskippen nicht mehr aus.' },
+    choices: [
+      { key:'good', label:{ sk:'Otočím vozík chrbtom k prekážke a nakloním ho k sebe — zadné kolesá idú na hranu ako prvé', cs:'Otočím vozík zády k překážce a nakloním ho k sobě — zadní kola jdou na hranu jako první', en:'Turn the chair with its back to the obstacle and tilt it toward myself — rear wheels go up first', de:'Den Rollstuhl mit dem Rücken zum Hindernis drehen und zu mir kippen — Hinterräder zuerst auf die Kante' },
+        fbTag:{ sk:'Bezpečnejší postup pri vyššej hrane', cs:'Bezpečnější postup u vyšší hrany', en:'Safer approach for a higher edge', de:'Sichereres Vorgehen bei höherer Kante' },
+        fbText:{ sk:'Otočenie a náklon k sebe rozkladá váhu na väčšie zadné kolesá a asistent má oporu vlastným telom, nie len rukami tlačiacimi dopredu.', cs:'Otočení a náklon k sobě rozkládá váhu na větší zadní kola a asistent má oporu vlastním tělem, ne jen rukama tlačícíma dopředu.', en:'Turning and tilting toward yourself distributes weight onto the larger rear wheels, and the assistant is braced with their whole body, not just pushing hands.', de:'Das Drehen und Kippen zu sich selbst verteilt das Gewicht auf die größeren Hinterräder, und die Assistenzperson stützt sich mit dem ganzen Körper ab, nicht nur mit schiebenden Händen.' },
+        vibe:[40,30,40,30,80] },
+      { key:'risk1', label:{ sk:'Skúsim to čelne, len s väčším rozbehom', cs:'Zkusím to čelně, jen s větším rozjezdem', en:'I’ll try it head-on, just with more speed', de:'Ich versuche es frontal, nur mit mehr Anlauf' },
+        fbTag:{ sk:'Vysoké riziko pádu dopredu', cs:'Vysoké riziko pádu dopředu', en:'High risk of a forward fall', de:'Hohes Risiko eines Sturzes nach vorn' },
+        fbText:{ sk:'Rozbeh pri vyššej hrane len zvyšuje silu nárazu predných koliesok do prekážky — pád dopredu je pri vyššom obrubníku ešte pravdepodobnejší a prudší ako pri nízkom.', cs:'Rozjezd u vyšší hrany jen zvyšuje sílu nárazu předních koleček do překážky — pád dopředu je u vyššího obrubníku ještě pravděpodobnější a prudší než u nízkého.', en:'More speed at a higher edge only increases the impact force of the front casters against the obstacle — a forward fall is even more likely and more violent than with a low curb.', de:'Mehr Anlauf an einer höheren Kante erhöht nur die Aufprallkraft der Vorderräder — ein Sturz nach vorn ist bei einem höheren Bordstein noch wahrscheinlicher und heftiger als bei einem niedrigen.' },
+        vibe:[220,100,220] },
+    ]
+  },
+  step3: {
+    label:{ sk:'Krok 4 / 4 — Núdzové schody', cs:'Krok 4 / 4 — Nouzové schody', en:'Step 4 / 4 — Emergency stairs', de:'Schritt 4 / 4 — Nottreppe' },
+    titleWeightOk:{ sk:'Žiadna rampa, výťah ani pomoc okolo. Pred vami je krátke schodisko.', cs:'Žádná rampa, výtah ani pomoc okolo. Před vámi je krátké schodiště.', en:'No ramp, no lift, no one around to help. There’s a short staircase ahead.', de:'Keine Rampe, kein Aufzug, keine Hilfe in der Nähe. Vor euch liegt eine kurze Treppe.' },
+    titleWeightBad:{ sk:'Žiadna rampa, výťah ani pomoc okolo. Pred vami je krátke schodisko.', cs:'Žádná rampa, výtah ani pomoc okolo. Před vámi je krátké schodiště.', en:'No ramp, no lift, no one around to help. There’s a short staircase ahead.', de:'Keine Rampe, kein Aufzug, keine Hilfe in der Nähe. Vor euch liegt eine kurze Treppe.' },
+    descWeightOk:{ sk:'Rovnaký pohyb ako pri obrubníku — nakloň vozík na zadné kolesá a vytiahni ho hore, schod po schode.', cs:'Stejný pohyb jako u obrubníku — nakloň vozík na zadní kola a vytáhni ho nahoru, schod po schodu.', en:'Same movement as with the curb — tilt the chair onto the rear wheels and pull it up, step by step.', de:'Gleiche Bewegung wie beim Bordstein — kippe den Rollstuhl auf die Hinterräder und ziehe ihn Stufe für Stufe hoch.' },
+    descWeightBad:{ sk:'Pripomienka z kroku 1: sama/sám si označil/a nepomer síl s klientom.', cs:'Připomínka z kroku 1: sám/sama jsi označil/a nepoměr sil s klientem.', en:'Reminder from step 1: you flagged a strength mismatch with the client.', de:'Erinnerung aus Schritt 1: Du hast ein Kräfteungleichgewicht mit dem Klienten angegeben.' },
+    choiceTry:{ sk:'Aj tak to skúsim vytiahnuť sám/sama', cs:'Stejně to zkusím vytáhnout sám/sama', en:'I’ll try to pull it up myself anyway', de:'Ich versuche es trotzdem allein hochzuziehen' },
+    choiceWait:{ sk:'Počkám na pomoc / nájdem inú trasu', cs:'Počkám na pomoc / najdu jinou trasu', en:'I’ll wait for help / find another route', de:'Ich warte auf Hilfe / suche eine andere Route' },
+    tryTag:{ sk:'Vysoké riziko pádu oboch', cs:'Vysoké riziko pádu obou', en:'High risk of both falling', de:'Hohes Sturzrisiko für beide' },
+    tryText:{ sk:'Pri výraznom nepomere síl sa vozík počas cúvania po schodoch ľahko vytrhne z rúk — hrozí pád klienta zo schodov aj poranenie chrbta asistenta. Toto je presne situácia, kde sa technika nemá použiť bez ohľadu na zručnosť.', cs:'Při výrazném nepoměru sil se vozík během couvání po schodech snadno vytrhne z rukou — hrozí pád klienta ze schodů i poranění zad asistenta. Toto je přesně situace, kdy se technika nemá použít bez ohledu na zručnost.', en:'With a large strength mismatch, the chair can easily be torn from your hands while backing down/up stairs — risking a fall for the client and a back injury for the assistant. This is exactly a situation where the technique shouldn’t be used, regardless of skill.', de:'Bei großem Kräfteungleichgewicht kann der Rollstuhl beim rückwärtigen Treppensteigen leicht aus den Händen gerissen werden — es drohen ein Sturz für den Klienten und eine Rückenverletzung für die Assistenzperson. Genau in dieser Situation sollte die Technik unabhängig vom Geschick nicht angewendet werden.' },
+    waitTag:{ sk:'Správne rozhodnutie', cs:'Správné rozhodnutí', en:'The right call', de:'Die richtige Entscheidung' },
+    waitText:{ sk:'Uznanie vlastného fyzického limitu a hľadanie inej cesty (pomoc, rampa, výťah) je tu bezpečnejšie než akokoľvek šikovne vykonaná technika. Toto rozhodnutie appka hodnotí ako správne bez ohľadu na to, čo by ukázalo gesto.', cs:'Uznání vlastního fyzického limitu a hledání jiné cesty (pomoc, rampa, výtah) je zde bezpečnější než jakkoli šikovně provedená technika. Toto rozhodnutí appka hodnotí jako správné bez ohledu na to, co by ukázalo gesto.', en:'Recognising your own physical limit and looking for another way (help, ramp, lift) is safer here than any skilfully executed technique. The app scores this as correct no matter what a gesture might have shown.', de:'Das eigene körperliche Limit anzuerkennen und einen anderen Weg zu suchen (Hilfe, Rampe, Aufzug) ist hier sicherer als jede noch so geschickt ausgeführte Technik. Die App bewertet diese Entscheidung als richtig, unabhängig davon, was eine Geste gezeigt hätte.' },
+    stairCaption:{ sk:'Schod {n} / {total} — nakloň a vytiahni', cs:'Schod {n} / {total} — nakloň a vytáhni', en:'Step {n} / {total} — tilt and pull up', de:'Stufe {n} / {total} — kippen und hochziehen' },
+    stairHelp:{ sk:'rovnaký pohyb ako pri obrubníku, opakovane pre každý schod', cs:'stejný pohyb jako u obrubníku, opakovaně pro každý schod', en:'same movement as the curb, repeated for every step', de:'gleiche Bewegung wie beim Bordstein, für jede Stufe wiederholt' },
+    allGoodTag:{ sk:'Schody bezpečne zdolané', cs:'Schody bezpečně zdolány', en:'Stairs cleared safely', de:'Treppe sicher bewältigt' },
+    allGoodText:{ sk:'Každý schod si zvládol/a naklopiť na zadné kolesá včas a plynulo. Presne takto by mala núdzová technika vyzerať v praxi — a len vtedy, keď si na ňu asistent silovo trúfa (pozri krok 1).', cs:'Každý schod jsi zvládl/a naklopit na zadní kola včas a plynule. Přesně takto by měla nouzová technika vypadat v praxi — a jen tehdy, když si na ni asistent silově troufá (viz krok 1).', en:'You tilted onto the rear wheels smoothly and in time for every step. This is exactly how the emergency technique should look in practice — and only when the assistant is strong enough for it (see step 1).', de:'Du hast bei jeder Stufe rechtzeitig und flüssig auf die Hinterräder gekippt. Genau so sollte die Nottechnik in der Praxis aussehen — und nur, wenn die Assistenzperson dafür kräftemäßig geeignet ist (siehe Schritt 1).' },
+    anyFailTag:{ sk:'Na schodoch došlo k strate kontroly', cs:'Na schodech došlo ke ztrátě kontroly', en:'Control was lost on the stairs', de:'Auf der Treppe ging die Kontrolle verloren' },
+    anyFailText:{ sk:'Aspoň pri jednom schode sa predné koliesko zaseklo o hranu. Na schodoch je to nebezpečnejšie než na rovnom obrubníku — vozík sa pri zaseknutí môže prevrátiť dozadu i s klientom. Núdzová technika sa smie použiť len pri istom, plynulom naklopení pri každom jednom schode.', cs:'Alespoň u jednoho schodu se přední kolečko zaseklo o hranu. Na schodech je to nebezpečnější než na rovném obrubníku — vozík se při zaseknutí může převrátit dozadu i s klientem. Nouzová technika se smí použít jen při jistém, plynulém naklopení u každého schodu.', en:'On at least one step the front caster caught the edge. This is more dangerous on stairs than on a flat curb — the chair can tip backward with the client when it jams. The emergency technique may only be used with confident, smooth tilting on every single step.', de:'Bei mindestens einer Stufe blieb das Vorderrad an der Kante hängen. Auf Treppen ist das gefährlicher als auf einem flachen Bordstein — der Rollstuhl kann beim Verhaken mitsamt Klient nach hinten kippen. Die Nottechnik darf nur bei sicherem, flüssigem Kippen bei jeder einzelnen Stufe angewendet werden.' },
+  }
+},
+oblekanie: {
+  step0: {
+    label:{ sk:'Krok 1 / 3 — Zhodnoť klienta', cs:'Krok 1 / 3 — Zhodnoť klienta', en:'Step 1 / 3 — Assess the client', de:'Schritt 1 / 3 — Klientin einschätzen' },
+    title:{ sk:'Ktorá ruka je menej pohyblivá?', cs:'Která ruka je méně pohyblivá?', en:'Which arm is less mobile?', de:'Welcher Arm ist weniger beweglich?' },
+    desc:{ sk:'Klientka mala mozgovú príhodu, jedna strana tela je oslabená (hemiparéza). Horšiu a lepšiu končatinu často spoznáš len od pohľadu — sleduj, ktorou rukou sa vie sama chytiť alebo pohnúť.', cs:'Klientka měla cévní mozkovou příhodu, jedna strana těla je oslabená (hemiparéza). Horší a lepší končetinu často poznáš jen od pohledu — sleduj, kterou rukou se dokáže sama chytit nebo pohnout.', en:'The client had a stroke; one side of her body is weakened (hemiparesis). You can often tell the weaker and stronger limb just by watching which arm she can move or grip with on her own.', de:'Die Klientin hatte einen Schlaganfall, eine Körperseite ist geschwächt (Hemiparese). Die schwächere und stärkere Extremität erkennst du oft schon durch Beobachten — mit welchem Arm kann sie sich selbst festhalten oder bewegen.' },
+    choiceLeft:{ sk:'Ľavá ruka je menej pohyblivá', cs:'Levá ruka je méně pohyblivá', en:'The left arm is less mobile', de:'Der linke Arm ist weniger beweglich' },
+    choiceRight:{ sk:'Pravá ruka je menej pohyblivá', cs:'Pravá ruka je méně pohyblivá', en:'The right arm is less mobile', de:'Der rechte Arm ist weniger beweglich' },
+    fbTag:{ sk:'Zaznamenané', cs:'Zaznamenáno', en:'Noted', de:'Notiert' },
+    fbText:{ sk:'Túto informáciu appka použije v ďalších krokoch — poradie obliekania a vyzliekania sa podľa nej mení. V realite si to vždy over aj priamo s klientom, ak vie odpovedať, alebo v jeho asistenčnom pláne.', cs:'Tuto informaci appka použije v dalších krocích — pořadí oblékání a svlékání se podle ní mění. V realitě si to vždy ověř přímo s klientem, pokud umí odpovědět, nebo v jeho asistenčním plánu.', en:'The app will use this in the next steps — the dressing/undressing order changes based on it. In real life, always confirm this directly with the client if they can answer, or in their care plan.', de:'Die App verwendet diese Information in den nächsten Schritten — die Reihenfolge beim An- und Ausziehen richtet sich danach. In der Realität immer direkt mit der Klientin abklären, falls möglich, oder im Assistenzplan nachsehen.' },
+  },
+  step1: {
+    label:{ sk:'Krok 2 / 3 — Obliekanie', cs:'Krok 2 / 3 — Oblékání', en:'Step 2 / 3 — Dressing', de:'Schritt 2 / 3 — Anziehen' },
+    title:{ sk:'Klientka si oblieka tričko s rukávmi. Ktorý rukáv navlečieš prvý?', cs:'Klientka si obléká tričko s rukávy. Který rukáv navlékneš první?', en:'The client is putting on a long-sleeved top. Which sleeve do you put on first?', de:'Die Klientin zieht ein langärmliges Oberteil an. Welchen Ärmel ziehst du zuerst an?' },
+    desc:{ sk:'Pri obliekaní (ak klientka sama nerozhodne inak) sa vždy začína menej pohyblivou končatinou.', cs:'Při oblékání (pokud klientka sama nerozhodne jinak) se vždy začíná méně pohyblivou končetinou.', en:'When dressing (unless the client decides otherwise), you always start with the less mobile limb.', de:'Beim Anziehen beginnt man (sofern die Klientin nichts anderes entscheidet) immer mit der weniger beweglichen Extremität.' },
+    armLeft:{ sk:'Ľavý', cs:'Levý', en:'Left', de:'Linker' },
+    armRight:{ sk:'Pravý', cs:'Pravý', en:'Right', de:'Rechter' },
+    sleeveWord:{ sk:'rukáv', cs:'rukáv', en:'sleeve', de:'Ärmel' },
+    worseWord:{ sk:'menej pohyblivá', cs:'méně pohyblivá', en:'less mobile', de:'weniger beweglich' },
+    betterWord:{ sk:'viac pohyblivá', cs:'více pohyblivá', en:'more mobile', de:'beweglicher' },
+    goodTag:{ sk:'Správne poradie', cs:'Správné pořadí', en:'Correct order', de:'Richtige Reihenfolge' },
+    goodText:{ sk:'Menej pohyblivá končatina sa navlieka prvá, kým je v rukáve najviac voľného priestoru na jej menšiu prispôsobivosť. Zvyšok tela sa potom už ľahšie doťahuje okolo nej.', cs:'Méně pohyblivá končetina se navléká první, dokud je v rukávu nejvíce volného prostoru pro její menší přizpůsobivost. Zbytek těla se pak už snáz dotahuje kolem ní.', en:'The less mobile limb goes in first, while there’s the most free space in the sleeve to accommodate its limited adaptability. The rest of the garment is then easier to pull around it.', de:'Die weniger bewegliche Extremität wird zuerst hineingeführt, solange im Ärmel am meisten Platz für ihre geringere Anpassungsfähigkeit ist. Der Rest wird danach leichter darum herum gezogen.' },
+    riskTag:{ sk:'Sťažuje to obliekanie', cs:'Ztěžuje to oblékání', en:'Makes dressing harder', de:'Erschwert das Anziehen' },
+    riskText:{ sk:'Keď sa najprv navlečie pohyblivejšia ruka, v rukáve na horšiu ostane málo voľného priestoru a látka sa už nedá poľahky prispôsobiť menej pohyblivej končatine — obliekanie je zbytočne ťažšie a nepríjemnejšie pre klientku.', cs:'Když se nejprve navlékne pohyblivější ruka, v rukávu na horší zbyde málo volného prostoru a látka se už nedá snadno přizpůsobit méně pohyblivé končetině — oblékání je zbytečně těžší a nepříjemnější pro klientku.', en:'If the more mobile arm goes in first, little free space is left in the other sleeve, and the fabric can no longer easily accommodate the less mobile limb — dressing becomes needlessly harder and more uncomfortable for the client.', de:'Wenn zuerst der bewegliche Arm hineingeführt wird, bleibt im anderen Ärmel wenig Platz übrig, und der Stoff lässt sich nicht mehr leicht an die weniger bewegliche Extremität anpassen — das Anziehen wird unnötig schwerer und unangenehmer für die Klientin.' },
+  },
+  step2: {
+    label:{ sk:'Krok 3 / 3 — Vyzliekanie', cs:'Krok 3 / 3 — Svlékání', en:'Step 3 / 3 — Undressing', de:'Schritt 3 / 3 — Ausziehen' },
+    title:{ sk:'Večer si klientka vyzlieka to isté tričko. Ktorý rukáv vyzlečieš prvý?', cs:'Večer si klientka svléká to samé tričko. Který rukáv svlékneš první?', en:'In the evening the client is taking off the same top. Which sleeve do you take off first?', de:'Am Abend zieht die Klientin dasselbe Oberteil aus. Welchen Ärmel ziehst du zuerst aus?' },
+    desc:{ sk:'Pri vyzliekaní to funguje presne opačne ako pri obliekaní.', cs:'Při svlékání to funguje přesně opačně než při oblékání.', en:'Undressing works exactly the opposite way from dressing.', de:'Beim Ausziehen ist es genau umgekehrt wie beim Anziehen.' },
+    goodTag:{ sk:'Správne poradie', cs:'Správné pořadí', en:'Correct order', de:'Richtige Reihenfolge' },
+    goodText:{ sk:'Pri vyzliekaní ide prvá pohyblivejšia končatina — uvoľní sa tak dostatok látky a priestoru na to, aby sa menej pohyblivá ruka mohla z rukáva vyslobodiť ako posledná, bez zbytočného ťahania a krútenia.', cs:'Při svlékání jde první pohyblivější končetina — uvolní se tak dostatek látky a prostoru na to, aby se méně pohyblivá ruka mohla z rukávu vyprostit jako poslední, bez zbytečného tahání a kroucení.', en:'When undressing, the more mobile limb comes out first — this frees up enough fabric and space for the less mobile arm to slip out of the sleeve last, without unnecessary pulling and twisting.', de:'Beim Ausziehen kommt zuerst die beweglichere Extremität heraus — so wird genug Stoff und Platz frei, damit der weniger bewegliche Arm zuletzt ohne unnötiges Ziehen und Verdrehen aus dem Ärmel gleiten kann.' },
+    riskTag:{ sk:'Zbytočne to sťažuje pohyb', cs:'Zbytečně to ztěžuje pohyb', en:'Needlessly makes movement harder', de:'Erschwert die Bewegung unnötig' },
+    riskText:{ sk:'Ak sa najprv vyzlečie menej pohyblivá ruka, látka sa okolo nej stiahne a pohyblivejšia ruka, ktorá by inak pomohla, je stále zapletená v druhom rukáve — vyzliekanie je tak neprirodzene ťažké pre obe strany.', cs:'Pokud se nejprve svlékne méně pohyblivá ruka, látka se kolem ní stáhne a pohyblivější ruka, která by jinak pomohla, je stále zapletená ve druhém rukávu — svlékání je tak nepřirozeně těžké pro obě strany.', en:'If the less mobile arm is taken out first, the fabric bunches up around it while the more mobile arm — which would otherwise help — is still tangled in the other sleeve, making undressing unnaturally hard on both sides.', de:'Wenn zuerst der weniger bewegliche Arm ausgezogen wird, zieht sich der Stoff um ihn zusammen, während der beweglichere Arm — der sonst helfen würde — noch im anderen Ärmel verfangen ist. Das macht das Ausziehen für beide Seiten unnötig schwer.' },
+  }
+},
+principy: {
+  step0: {
+    items: [
+      { title:{ sk:'Odbornosť nie je všetko', cs:'Odbornost není všechno', en:'Expertise isn\u2019t everything', de:'Fachwissen ist nicht alles' },
+        text:{ sk:'Skúsenosť a školenie sú prínosom, no nie sú podmienkou. Každý človek — aj ten s hendikepom — je jedinečná bytosť. Najdôležitejšie je nájsť spoločný spôsob fungovania medzi konkrétnymi dvoma ľuďmi.', cs:'Zkušenost a školení jsou přínosem, ale nejsou podmínkou. Každý člověk — i ten s hendikepem — je jedinečná bytost. Nejdůležitější je najít společný způsob fungování mezi konkrétními dvěma lidmi.', en:'Experience and training help, but they aren\u2019t a requirement. Every person — including a disabled person — is a unique individual. What matters most is finding a way of working together that fits both specific people.', de:'Erfahrung und Schulung sind hilfreich, aber keine Voraussetzung. Jeder Mensch — auch ein Mensch mit Behinderung — ist ein einzigartiges Wesen. Am wichtigsten ist es, eine gemeinsame Arbeitsweise zwischen zwei konkreten Menschen zu finden.' } },
+      { title:{ sk:'Asistent nie je automaticky kamarát', cs:'Asistent není automaticky kamarád', en:'An assistant isn\u2019t automatically a friend', de:'Assistenz bedeutet nicht automatisch Freundschaft' },
+        text:{ sk:'Osobná asistencia môže, ale nemusí byť blízky vzťah — často je zdravšie mať čisto pracovný vzťah. Asistent je za svoju prácu platený; kamarátstvo sa zaplatiť nedá.', cs:'Osobní asistence může, ale nemusí být blízký vztah — často je zdravější mít čistě pracovní vztah. Asistent je za svou práci placený; kamarádství se zaplatit nedá.', en:'Personal assistance can be a close relationship, but doesn\u2019t have to be — a purely professional relationship is often healthier. The assistant is paid for their work; friendship can\u2019t be paid for.', de:'Persönliche Assistenz kann eine enge Beziehung sein, muss es aber nicht — oft ist ein rein berufliches Verhältnis gesünder. Die Assistenzperson wird für ihre Arbeit bezahlt; Freundschaft lässt sich nicht bezahlen.' } },
+      { title:{ sk:'Asistent sú ruky a nohy, nie hlas', cs:'Asistent jsou ruce a nohy, ne hlas', en:'The assistant is hands and legs, not a voice', de:'Die Assistenz sind Hände und Beine, keine Stimme' },
+        text:{ sk:'Úlohou asistenta je umožniť človeku s hendikepom viesť vlastný život podľa vlastných predstáv. Asistent má právo na svoj názor, ale nemá ho podsúvať klientovi. Ak s niečím nesúhlasí, treba to riešiť s dostatočným predstihom, aby si klient našiel inú pomoc.', cs:'Úkolem asistenta je umožnit člověku s hendikepem vést vlastní život podle vlastních představ. Asistent má právo na svůj názor, ale nemá ho podsouvat klientovi. Pokud s něčím nesouhlasí, je třeba to řešit s dostatečným předstihem, aby si klient našel jinou pomoc.', en:'The assistant\u2019s role is to let a disabled person lead their own life on their own terms. The assistant is entitled to their own opinions, but shouldn\u2019t push them onto the client. If they disagree with something, it should be raised with enough notice for the client to arrange other help.', de:'Die Aufgabe der Assistenz ist es, dem Menschen mit Behinderung ein selbstbestimmtes Leben nach eigenen Vorstellungen zu ermöglichen. Die Assistenzperson hat ein Recht auf eigene Meinungen, sollte sie dem Klienten aber nicht aufdrängen. Bei Unstimmigkeiten sollte dies rechtzeitig angesprochen werden, damit der Klient andere Hilfe organisieren kann.' } },
+      { title:{ sk:'Vlastné názory nech počkajú na vyžiadanie', cs:'Vlastní názory ať počkají na vyžádání', en:'Personal opinions wait to be asked for', de:'Eigene Meinungen warten, bis sie gefragt sind' },
+        text:{ sk:'Pokiaľ sa téma bytostne nedotýka asistentovej vlastnej integrity, svoj názor prezentuje, až keď oň klient požiada.', cs:'Pokud se téma bytostně nedotýká asistentovy vlastní integrity, svůj názor prezentuje, až když si ho klient vyžádá.', en:'Unless a topic touches the assistant\u2019s own core integrity, they should only share their opinion when the client asks for it.', de:'Solange ein Thema nicht die eigene Integrität der Assistenzperson berührt, sollte sie ihre Meinung nur äußern, wenn der Klient danach fragt.' } },
+      { title:{ sk:'Je to práca, nie vďačnosť', cs:'Je to práce, ne vděčnost', en:'It\u2019s a job, not a debt of gratitude', de:'Es ist Arbeit, keine Dankesschuld' },
+        text:{ sk:'Osobná asistencia je (zle platená) práca s dohodnutými pravidlami. Klient nemusí byť bezpodmienečne vďačný za jej vykonávanie a k asistentom sa patrí správať sa férovo, ako k zamestnancom, ktorí majú aj svoj vlastný život.', cs:'Osobní asistence je (špatně placená) práce s dohodnutými pravidly. Klient nemusí být bezpodmínečně vděčný za její vykonávání a k asistentům se patří chovat se férově, jako k zaměstnancům, kteří mají i svůj vlastní život.', en:'Personal assistance is a (poorly paid) job with agreed rules. The client doesn\u2019t owe unconditional gratitude for it being done, and assistants deserve to be treated fairly, like employees who also have their own life.', de:'Persönliche Assistenz ist eine (schlecht bezahlte) Arbeit mit vereinbarten Regeln. Der Klient schuldet dafür keine bedingungslose Dankbarkeit, und Assistenzpersonen verdienen einen fairen Umgang wie Angestellte, die auch ein eigenes Leben haben.' } },
+      { title:{ sk:'Asistent pomáha aj s partnerským životom klienta', cs:'Asistent pomáhá i s partnerským životem klienta', en:'The assistant helps with the client\u2019s relationship life too', de:'Die Assistenz hilft auch beim Beziehungsleben des Klienten' },
+        text:{ sk:'Osobný asistent je ruky a nohy aj na to, aby človek s hendikepom mohol byť plnohodnotným partnerom vo vzťahu. Ak klient požiada o pomoc napríklad s prípravou večere alebo prekvapenia pre partnera/partnerku, asistent by s tým nemal mať problém — je to súčasť plnohodnotného života, ktorý má asistencia umožniť.', cs:'Osobní asistent jsou ruce a nohy i na to, aby člověk s hendikepem mohl být plnohodnotným partnerem ve vztahu. Pokud klient požádá o pomoc například s přípravou večeře nebo překvapení pro partnera/partnerku, asistent by s tím neměl mít problém — je to součást plnohodnotného života, který má asistence umožnit.', en:'The assistant is hands and legs also so that a disabled person can be a full partner in a relationship. If the client asks for help, say, preparing dinner or a surprise for their partner, the assistant shouldn\u2019t have a problem with that — it\u2019s part of the full life that assistance is meant to enable.', de:'Die Assistenzperson ist auch dazu da, damit ein Mensch mit Behinderung ein vollwertiger Partner in einer Beziehung sein kann. Wenn der Klient z. B. um Hilfe bei der Zubereitung eines Abendessens oder einer Überraschung für den Partner/die Partnerin bittet, sollte die Assistenzperson damit kein Problem haben — das gehört zu dem vollen Leben, das die Assistenz ermöglichen soll.' } },
+      { title:{ sk:'Aj klient má rešpektovať asistenta', cs:'I klient má respektovat asistenta', en:'The client owes the assistant respect too', de:'Auch der Klient schuldet der Assistenz Respekt' },
+        text:{ sk:'Život s hendikepom je náročný a osobná asistencia je profesia postavená na neustálej komunikácii, čo môže byť vyčerpávajúce pre obe strany. Asistent však nemôže za klientovo postihnutie, bolesť ani frustráciu, pokiaľ ju sám nezavinil — preto nie je namieste, aby sa k nemu klient správal povýšenecky alebo nevhodne. Ak sa problém nedá vyriešiť komunikáciou, asistent má právo bez výčitiek ukončiť pracovný pomer — rovnako, ako to robí zamestnanec v akejkoľvek inej práci, bez ohľadu na to, či si zamestnávateľ nájde náhradu.', cs:'Život s hendikepem je náročný a osobní asistence je profese postavená na neustálé komunikaci, což může být vyčerpávající pro obě strany. Asistent ale nemůže za klientovo postižení, bolest ani frustraci, pokud ji sám nezavinil — proto není namístě, aby se k němu klient choval povýšeně nebo nevhodně. Pokud se problém nedá vyřešit komunikací, asistent má právo bez výčitek ukončit pracovní poměr — stejně jako to dělá zaměstnanec v jakékoli jiné práci, bez ohledu na to, zda si zaměstnavatel najde náhradu.', en:'Life with a disability is hard, and personal assistance is a profession built on constant communication, which can be exhausting for both sides. But the assistant isn\u2019t responsible for the client\u2019s disability, pain, or frustration unless they caused it themselves — so it\u2019s not appropriate for the client to treat them condescendingly or inappropriately. If a problem can\u2019t be resolved through communication, the assistant has the right to end the working relationship without guilt — just like an employee in any other job, regardless of whether the employer finds a replacement.', de:'Ein Leben mit Behinderung ist hart, und persönliche Assistenz ist ein Beruf, der auf ständiger Kommunikation beruht, was für beide Seiten anstrengend sein kann. Die Assistenzperson kann aber nichts für die Behinderung, die Schmerzen oder die Frustration des Klienten, sofern sie diese nicht selbst verursacht hat — daher ist es nicht angebracht, dass der Klient sie herablassend oder unangemessen behandelt. Lässt sich ein Problem nicht durch Kommunikation lösen, hat die Assistenzperson das Recht, das Arbeitsverhältnis ohne Schuldgefühle zu beenden — genau wie ein Angestellter in jedem anderen Job, unabhängig davon, ob der Arbeitgeber Ersatz findet.' } },
+      { title:{ sk:'Asistent sprevádza aj neúspech', cs:'Asistent doprovází i neúspěch', en:'The assistant is there for failure too', de:'Die Assistenz begleitet auch Misserfolge' },
+        text:{ sk:'Osobný asistent sú ruky a nohy, ktoré človek s hendikepom potrebuje aj na to, aby išiel za neúspechom — nielen za úspechom. Asistent by preto nemal neúspech komentovať ani sa k nemu vracať. Je ľudské a patrí to k životu každého človeka, že sa niekedy niečo podarí, inokedy nie, prípadne príde aj séria nevydarených dní.', cs:'Osobní asistent jsou ruce a nohy, které člověk s hendikepem potřebuje i k tomu, aby šel za neúspěchem — ne jen za úspěchem. Asistent by proto neměl neúspěch komentovat ani se k němu vracet. Je lidské a patří to k životu každého člověka, že se někdy něco podaří, jindy ne, případně přijde i série nevydařených dní.', en:'The assistant is the hands and legs a disabled person needs to go after failure too — not only success. So the assistant shouldn\u2019t comment on a failure or bring it up again. It\u2019s human, and part of everyone\u2019s life, that things sometimes work out and sometimes don\u2019t — including whole runs of bad days.', de:'Die Assistenzperson stellt die Hände und Beine, die ein Mensch mit Behinderung auch braucht, um einem Misserfolg nachzugehen — nicht nur einem Erfolg. Die Assistenzperson sollte einen Misserfolg daher weder kommentieren noch später darauf zurückkommen. Es ist menschlich und gehört zum Leben jedes Menschen dazu, dass manchmal etwas gelingt und manchmal nicht — auch ganze Serien misslungener Tage.' } },
+      { title:{ sk:'Vzájomne rešpektovať osobnú zónu a súkromie', cs:'Vzájemně respektovat osobní zónu a soukromí', en:'Respect each other\u2019s personal space and privacy', de:'Gegenseitig persönlichen Raum und Privatsphäre respektieren' },
+        text:{ sk:'Je to jedno z najťažších pravidiel — hranicu je náročné určiť najmä vtedy, keď klient potrebuje pomôcť napríklad pri osobnej hygiene, alebo keď jeden musí pred druhým telefonovať. Základné pravidlo: na nič navyše z osobného života druhej strany sa nepýtať, pokiaľ s tým sama nezačne.', cs:'Je to jedno z nejtěžších pravidel — hranici je náročné určit zejména tehdy, když klient potřebuje pomoct například při osobní hygieně, nebo když jeden musí před druhým telefonovat. Základní pravidlo: na nic navíc z osobního života druhé strany se neptat, pokud s tím sama nezačne.', en:'This is one of the hardest rules — the line is especially hard to draw when the client needs help with personal hygiene, or when one person has to take a phone call in front of the other. The basic rule: don\u2019t ask about anything extra from the other person\u2019s personal life unless they bring it up themselves.', de:'Das ist eine der schwierigsten Regeln — die Grenze ist besonders schwer zu ziehen, wenn der Klient z. B. bei der Körperpflege Hilfe braucht oder wenn einer vor dem anderen telefonieren muss. Grundregel: nichts Zusätzliches aus dem Privatleben der anderen Person erfragen, sofern sie es nicht selbst anspricht.' } },
+      { title:{ sk:'Asistent nezodpovedá za tvoj zdravotný stav', cs:'Asistent neodpovídá za tvůj zdravotní stav', en:'The assistant isn\u2019t responsible for your health', de:'Die Assistenz ist nicht für deinen Gesundheitszustand verantwortlich' },
+        text:{ sk:'Ak je klient schopný sám dodržiavať pokyny lekárov a sledovať si podávanie liekov, ktoré potrebuje, osobný asistent nenesie zodpovednosť za jeho zdravotný stav.', cs:'Pokud je klient schopen sám dodržovat pokyny lékařů a sledovat si podávání léků, které potřebuje, osobní asistent nenese odpovědnost za jeho zdravotní stav.', en:'If the client is able to follow doctors\u2019 instructions and keep track of the medication they need, the personal assistant isn\u2019t responsible for their health condition.', de:'Ist der Klient in der Lage, ärztliche Anweisungen selbst einzuhalten und die Einnahme seiner benötigten Medikamente selbst zu überwachen, trägt die Assistenzperson keine Verantwortung für seinen Gesundheitszustand.' } },
+      { title:{ sk:'Asistent nerieši tvoje osobné problémy', cs:'Asistent neřeší tvé osobní problémy', en:'The assistant doesn\u2019t solve your personal problems', de:'Die Assistenz löst nicht deine persönlichen Probleme' },
+        text:{ sk:'Osobný asistent, aj keď je „osobný“, nie je na to, aby riešil tvoje osobné problémy. Poskytuje ruky a nohy na to, aby si potrebné úkony a svoje osobné problémy dokázal/a vyriešiť sám/sama.', cs:'Osobní asistent, i když je „osobní“, není na to, aby řešil tvé osobní problémy. Poskytuje ruce a nohy k tomu, abys potřebné úkony a své osobní problémy dokázal/a vyřešit sám/sama.', en:'A personal assistant, despite the name, isn\u2019t there to solve your personal problems. They provide the hands and legs so you can carry out what\u2019s needed and solve your own personal problems yourself.', de:'Eine persönliche Assistenzperson ist trotz des Namens nicht dazu da, deine persönlichen Probleme zu lösen. Sie stellt die Hände und Beine, damit du die nötigen Handlungen ausführen und deine eigenen persönlichen Probleme selbst lösen kannst.' } },
+      { title:{ sk:'Spoločenský trapas nie je nevychovanosť', cs:'Společenský trapas není nevychovanost', en:'A social faux pas isn\u2019t bad manners', de:'Ein Fauxpas ist keine schlechte Erziehung' },
+        text:{ sk:'Občasné spoločenské trapasy (napríklad vypustenie plynov) pri ľuďoch s hendikepom nemusia automaticky znamenať, že sú nevychovaní alebo si to neuvedomujú. Je to ľudské a niekedy sa to udržať nedá. Človek na vozíku, ktorý sa nevie samostatne pohybovať, navyše nedokáže v sekunde odísť mimo spoločnosť tak, ako to môže urobiť chodiaci človek.', cs:'Občasné společenské trapasy (například vypuštění plynů) u lidí s hendikepem nemusí automaticky znamenat, že jsou nevychovaní nebo si to neuvědomují. Je to lidské a někdy se to udržet nedá. Člověk na vozíku, který se neumí samostatně pohybovat, navíc nedokáže v sekundě odejít mimo společnost tak, jak to může udělat chodící člověk.', en:'Occasional social faux pas (for example, passing gas) among people with disabilities don\u2019t automatically mean they\u2019re impolite or unaware of it. It\u2019s human, and sometimes it just can\u2019t be held back. Someone in a wheelchair who can\u2019t move independently also can\u2019t step away from the group in a split second the way a walking person can.', de:'Gelegentliche gesellschaftliche Fauxpas (zum Beispiel Blähungen) bei Menschen mit Behinderung bedeuten nicht automatisch, dass sie unhöflich sind oder es nicht bemerken. Das ist menschlich, und manchmal lässt es sich einfach nicht zurückhalten. Ein Mensch im Rollstuhl, der sich nicht selbstständig bewegen kann, kann sich zudem nicht in Sekundenschnelle aus der Gesellschaft entfernen, wie es ein gehender Mensch könnte.' } },
+      { title:{ sk:'Nezneužívať sa navzájom', cs:'Nezneužívat se navzájem', en:'Don\u2019t exploit each other', de:'Sich nicht gegenseitig ausnutzen' },
+        text:{ sk:'Osobný asistent nemusí robiť nič navyše, čo nemá v popise práce alebo na čom sa spoločne nedohodli — zo strany klienta preto nie je namieste citové vydieranie. Rovnako sa asistent nemá spoliehať na klientovu empatiu a uľahčovať si prácu len preto, že vie, že sa klient bez jeho rúk a nôh nikam nedostane a nič si sám nezariadi.', cs:'Osobní asistent nemusí dělat nic navíc, co nemá v popisu práce nebo na čem se spolu nedohodli — ze strany klienta proto není namístě citové vydírání. Stejně tak se asistent nemá spoléhat na klientovu empatii a usnadňovat si práci jen proto, že ví, že se klient bez jeho rukou a nohou nikam nedostane a nic si sám nezařídí.', en:'A personal assistant doesn\u2019t have to do anything beyond their job description or what was mutually agreed — so emotional blackmail from the client\u2019s side is out of place. Likewise, the assistant shouldn\u2019t rely on the client\u2019s empathy and cut corners just because they know the client can\u2019t go anywhere or arrange anything without their hands and legs.', de:'Eine persönliche Assistenzperson muss nichts zusätzlich tun, was nicht in der Aufgabenbeschreibung steht oder gemeinsam vereinbart wurde — daher ist emotionale Erpressung seitens des Klienten unangebracht. Ebenso sollte sich die Assistenzperson nicht auf die Empathie des Klienten verlassen und sich die Arbeit erleichtern, nur weil sie weiß, dass der Klient ohne ihre Hände und Beine nirgendwohin kommt und sich nichts selbst organisieren kann.' } },
+      { title:{ sk:'Asistent nie je motivátor ani kouč', cs:'Asistent není motivátor ani kouč', en:'The assistant isn\u2019t a motivator or coach', de:'Die Assistenz ist kein Motivator oder Coach' },
+        text:{ sk:'Osobný asistent nie je ani motivátor, ani kouč, preto by sa nemal snažiť motivovať človeka s hendikepom, aby si počas pracovnej doby niečo urobil sám, ak ho o pomoc požiadal.', cs:'Osobní asistent není ani motivátor, ani kouč, proto by se neměl snažit motivovat člověka s hendikepem, aby si během pracovní doby něco udělal sám, pokud ho o pomoc požádal.', en:'A personal assistant is neither a motivator nor a coach, so during working hours they shouldn\u2019t try to motivate the disabled person to do something themselves if they were asked for help with it.', de:'Eine persönliche Assistenzperson ist weder Motivator noch Coach und sollte daher während der Arbeitszeit nicht versuchen, den Menschen mit Behinderung dazu zu motivieren, etwas selbst zu tun, wenn dieser um Hilfe dabei gebeten hat.' } },
+      { title:{ sk:'Asistent môže mať počas akcie prestávku', cs:'Asistent může mít během akce přestávku', en:'The assistant can take a break during the event', de:'Die Assistenzperson kann während der Veranstaltung Pause machen' },
+        text:{ sk:'Ak človek s hendikepom ide napríklad za kamarátmi alebo na akciu, hľadá si v danej lokalite asistenta, ktorý si na dohodnutý čas (napr. pár hodín) urobí vlastný program — de facto pracovnú prestávku. Keď sa klient bude chcieť vrátiť alebo presunúť inam, asistent sa vráti k svojej práci presne ako po prestávke.', cs:'Pokud člověk s hendikepem jede například za kamarády nebo na akci, hledá si v dané lokalitě asistenta, který si na domluvený čas (např. pár hodin) udělá vlastní program — de facto pracovní přestávku. Až se klient bude chtít vrátit nebo přesunout jinam, asistent se vrátí ke své práci přesně jako po přestávce.', en:'If a disabled person is going to see friends or attend an event, they look for a local assistant who, for an agreed time (say, a few hours), goes off to do their own thing — essentially a work break. When the client wants to head back or move on, the assistant returns to work, just like clocking back in after a break.', de:'Wenn ein Mensch mit Behinderung z. B. Freunde besucht oder zu einer Veranstaltung geht, sucht er sich vor Ort eine Assistenzperson, die sich für die vereinbarte Zeit (z. B. ein paar Stunden) ihrem eigenen Programm widmet — quasi eine Arbeitspause. Möchte der Klient zurückkehren oder woanders hin, kehrt die Assistenzperson zur Arbeit zurück, genau wie nach einer Pause.' } },
+    ]
+  }
+},
+myty: {
+  step0: {
+    items: [
+      { title:{ sk:'Nie je „chudiatko“', cs:'Není „chudáček“', en:'Not a \u2018poor thing\u2019', de:'Kein \u201earmes Wesen\u201c' },
+        text:{ sk:'Človek, ktorý má hendikep viditeľný na prvý pohľad, nie je chudiatko. Väčší problém než ignorovanie človeka s hendikepom často spôsobuje to, že spoločnosť ľudí s hendikepom — najmä tých na vozíku — automaticky považuje za chudiatka.', cs:'Člověk, který má hendikep viditelný na první pohled, není chudáček. Větší problém než ignorování člověka s hendikepem často způsobuje to, že společnost lidi s hendikepem — zejména ty na vozíku — automaticky považuje za chudáčky.', en:'A person whose disability is visible at a glance is not a poor, pitiable thing. Often the bigger problem isn\u2019t people ignoring someone with a disability — it\u2019s society automatically treating disabled people, especially wheelchair users, as pitiable.', de:'Ein Mensch, dessen Behinderung auf den ersten Blick sichtbar ist, ist kein bemitleidenswertes Wesen. Oft ist nicht die Ignoranz gegenüber Menschen mit Behinderung das größere Problem, sondern dass die Gesellschaft Menschen mit Behinderung — besonders Rollstuhlfahrer — automatisch als bemitleidenswert ansieht.' } },
+      { title:{ sk:'Fyzický hendikep neznamená mentálny', cs:'Fyzický hendikep neznamená mentální', en:'A physical disability doesn\u2019t mean an intellectual one', de:'Körperliche Behinderung bedeutet nicht geistige Behinderung' },
+        text:{ sk:'Človek sediaci na vozíku nie je automaticky mentálne znevýhodnený. Tak ako každý človek, aj človek s fyzickým hendikepom má odlišnú úroveň inteligencie a odlišné záujmy — niekoho baví jedna sféra života viac, iný sa vyzná v technológiách, ďalší v literatúre.', cs:'Člověk sedící na vozíku není automaticky mentálně znevýhodněný. Stejně jako každý člověk, i člověk s fyzickým hendikepem má odlišnou úroveň inteligence a odlišné zájmy — někoho baví jedna sféra života víc, jiný se vyzná v technologiích, další v literatuře.', en:'A person sitting in a wheelchair isn\u2019t automatically intellectually disabled. Like anyone else, a person with a physical disability has their own level of intelligence and their own interests — one person is more drawn to one area of life, another knows their way around technology, another around literature.', de:'Ein Mensch im Rollstuhl ist nicht automatisch geistig eingeschränkt. Wie jeder Mensch hat auch ein Mensch mit körperlicher Behinderung ein eigenes Maß an Intelligenz und eigene Interessen — den einen begeistert ein Lebensbereich mehr, ein anderer kennt sich in Technik aus, wieder ein anderer in Literatur.' } },
+      { title:{ sk:'Pomoc nie je vždy nutná a nevyhnutná', cs:'Pomoc není vždy nutná a nevyhnutná', en:'Help isn\u2019t always necessary', de:'Hilfe ist nicht immer nötig' },
+        text:{ sk:'Ak vidíme na ulici človeka s hendikepom, neznamená to, že by mu mal hneď každý pomáhať — a pre človeka s hendikepom to rovnako neznamená, že mu automaticky pomôže každý. Človek s hendikepom by mal vedieť o pomoc požiadať a vysvetliť, čo konkrétne potrebuje, keďže nikto nie je veštec ani nemá povinnosť zaujímať sa o každého, koho stretne.', cs:'Když vidíme na ulici člověka s hendikepem, neznamená to, že by mu měl hned každý pomáhat — a pro člověka s hendikepem to stejně neznamená, že mu automaticky pomůže každý. Člověk s hendikepem by měl umět o pomoc požádat a vysvětlit, co konkrétně potřebuje, protože nikdo není věštec ani nemá povinnost zajímat se o každého, koho potká.', en:'Seeing a disabled person on the street doesn\u2019t mean everyone should rush to help — and for the disabled person, it doesn\u2019t mean everyone will automatically help either. A disabled person should be able to ask for help and explain exactly what they need, since no one is a mind reader, and no one is obliged to take an interest in every person they meet.', de:'Wenn wir auf der Straße einen Menschen mit Behinderung sehen, heißt das nicht, dass ihm sofort jeder helfen sollte — und für den Menschen mit Behinderung bedeutet es genauso wenig, dass ihm automatisch jeder hilft. Ein Mensch mit Behinderung sollte in der Lage sein, um Hilfe zu bitten und genau zu erklären, was er braucht, denn niemand ist hellseherisch begabt, und niemand ist verpflichtet, sich für jeden Menschen zu interessieren, dem er begegnet.' } },
+      { title:{ sk:'Sedieť na vozíku neznamená byť podriadený', cs:'Sedět na vozíku neznamená být podřízený', en:'Sitting in a wheelchair doesn\u2019t mean being subordinate', de:'Im Rollstuhl zu sitzen bedeutet nicht, untergeordnet zu sein' },
+        text:{ sk:'To, že človek sedí na vozíku, neznamená, že by mal byť podriadený alebo mal menšiu hodnotu — skôr naopak, z pracovného hľadiska je klient vo vzťahu klient–asistent nadradený, keďže dáva asistentovi prácu a výplatu. Pri spoločnej komunikácii, kedykoľvek je to možné, by sa stojaci človek mal priblížiť na úroveň očí sediaceho človeka — tým si obaja dávajú najavo, že názor toho druhého je dôležitý. Neplatí to samozrejme vždy, napríklad keď ide asistent s vozíkom z kopca a musí ho pevne držať a tlačiť.', cs:'To, že člověk sedí na vozíku, neznamená, že by měl být podřízený nebo měl menší hodnotu — spíš naopak, z pracovního hlediska je klient ve vztahu klient–asistent nadřazený, protože dává asistentovi práci a výplatu. Při společné komunikaci, kdykoli je to možné, by se stojící člověk měl přiblížit na úroveň očí sedícího člověka — tím si oba dávají najevo, že názor toho druhého je důležitý. Neplatí to samozřejmě vždy, například když jde asistent s vozíkem z kopce a musí ho pevně držet a tlačit.', en:'The fact that someone sits in a wheelchair doesn\u2019t mean they should be subordinate or worth less — if anything, from a working perspective the client outranks the assistant in the client\u2013assistant relationship, since they\u2019re the one giving the assistant work and pay. When communicating together, whenever possible, the standing person should come down to eye level with the seated person — this signals to both that the other\u2019s opinion matters. Of course this doesn\u2019t apply always, for example when the assistant is going downhill and has to firmly hold and push the chair.', de:'Dass jemand im Rollstuhl sitzt, bedeutet nicht, dass er untergeordnet oder weniger wert wäre — im Gegenteil: Aus arbeitsrechtlicher Sicht ist der Klient in der Beziehung Klient\u2013Assistenz übergeordnet, da er der Assistenzperson Arbeit und Gehalt gibt. Bei der gemeinsamen Kommunikation sollte sich die stehende Person, wann immer möglich, auf Augenhöhe der sitzenden Person begeben — damit zeigen beide, dass die Meinung des anderen wichtig ist. Das gilt natürlich nicht immer, zum Beispiel wenn die Assistenzperson bergab geht und den Rollstuhl fest halten und schieben muss.' } },
+      { title:{ sk:'Nechcem mať asistenta pri sebe nonstop', cs:'Nechci mít asistenta u sebe nonstop', en:'I don\u2019t want an assistant glued to me nonstop', de:'Ich will nicht rund um die Uhr eine Assistenzperson dabeihaben' },
+        text:{ sk:'Ani človek vo veľkej miere odkázaný na pomoc iných nechce mať osobného asistenta „za zadkom“ nonstop. Napríklad keď hendikepovaný človek cestuje na akciu do iného mesta a vie, že v autobuse či vlaku potrebuje pomôcť iba s nastúpením, je logické, že si hľadá osobnú asistenciu aj mimo okruhu vlastného bydliska — nemá zmysel ťahať so sebou asistenta z domáceho mesta len na to, aby dve a viac hodín sedel vedľa neho v dopravnom prostriedku, keď pomoc bude potrebná až po príchode na konečnú zastávku.', cs:'Ani člověk ve velké míře odkázaný na pomoc jiných nechce mít osobního asistenta „za zadkem“ nonstop. Například když hendikepovaný člověk cestuje na akci do jiného města a ví, že v autobuse či vlaku potřebuje pomoct jen s nastoupením, je logické, že si hledá osobní asistenci i mimo okruh vlastního bydliště — nemá smysl táhnout s sebou asistenta z domácího města jen na to, aby dvě a víc hodin seděl vedle něj v dopravním prostředku, když pomoc bude potřeba až po příjezdu na konečnou zastávku.', en:'Even someone who relies heavily on others\u2019 help doesn\u2019t want a personal assistant glued to them nonstop. For example, if a disabled person is travelling to an event in another city and knows that on the bus or train they only need help boarding, it makes sense to look for personal assistance beyond their home area too — there\u2019s no point dragging an assistant from your own city along just to sit next to you for two-plus hours on a bus or train, when the help will actually be needed only once you reach your final stop.', de:'Auch ein Mensch, der in hohem Maß auf die Hilfe anderer angewiesen ist, möchte nicht rund um die Uhr eine Assistenzperson direkt neben sich haben. Wenn ein Mensch mit Behinderung zum Beispiel zu einer Veranstaltung in eine andere Stadt reist und weiß, dass er im Bus oder Zug nur beim Einsteigen Hilfe braucht, ist es sinnvoll, sich auch außerhalb des eigenen Wohnorts nach persönlicher Assistenz umzusehen — es macht keinen Sinn, eine Assistenzperson aus der eigenen Stadt mitzunehmen, nur damit sie zwei oder mehr Stunden neben einem im Verkehrsmittel sitzt, wenn Hilfe erst nach der Ankunft an der Endstation nötig ist.' } },
+    ]
+  }
+},
+nahlasenie: {
+  step0: {
+    label:{ sk:'Reálna situácia', cs:'Reálná situace', en:'Real situation', de:'Reale Situation' },
+    title:{ sk:'Odfoť prekážku, ktorú neviete vyriešiť', cs:'Vyfoť překážku, kterou nevíte vyřešit', en:'Photograph the obstacle you can’t solve', de:'Fotografiere das Hindernis, das ihr nicht lösen könnt' },
+    desc:{ sk:'Appka pridá polohu (ak povolíš) a AI sa pozrie na fotku a navrhne, ako situáciu riešiť.', cs:'Appka přidá polohu (pokud povolíš) a AI se podívá na fotku a navrhne, jak situaci řešit.', en:'The app adds your location (if allowed) and the AI looks at the photo to suggest how to handle the situation.', de:'Die App fügt den Standort hinzu (falls erlaubt), und die KI sieht sich das Foto an und schlägt vor, wie die Situation zu lösen ist.' },
+    pickPhotoBtn:{ sk:'📷 Odfotiť / vybrať fotku', cs:'📷 Vyfotit / vybrat fotku', en:'📷 Take / choose a photo', de:'📷 Foto aufnehmen / auswählen' },
+    locBtn:{ sk:'📍 Pridať moju polohu', cs:'📍 Přidat moji polohu', en:'📍 Add my location', de:'📍 Meinen Standort hinzufügen' },
+    locNoSupport:{ sk:'Poloha nie je v tomto prehliadači dostupná', cs:'Poloha není v tomto prohlížeči dostupná', en:'Location isn’t available in this browser', de:'Standort ist in diesem Browser nicht verfügbar' },
+    locAdded:{ sk:'Poloha pridaná ✓', cs:'Poloha přidána ✓', en:'Location added ✓', de:'Standort hinzugefügt ✓' },
+    locFailed:{ sk:'Poloha sa nepodarila zistiť', cs:'Polohu se nepodařilo zjistit', en:'Couldn’t determine location', de:'Standort konnte nicht ermittelt werden' },
+    notePlaceholder:{ sk:'Voliteľný popis (napr. čo presne skúšaš a nefunguje to)…', cs:'Volitelný popis (např. co přesně zkoušíš a nefunguje to)…', en:'Optional description (e.g. what exactly you’re trying and it isn’t working)…', de:'Optionale Beschreibung (z. B. was genau du versuchst und es nicht funktioniert)…' },
+    askBtn:{ sk:'Získať odporúčanie', cs:'Získat doporučení', en:'Get a recommendation', de:'Empfehlung erhalten' },
+    noteBoxWarning:{ sk:'⚠️ Vyhodnotenie fotky funguje len vtedy, keď appku používaš priamo tu, v prostredí Claude. Pri samostatne stiahnutom súbore mimo Claude (napr. len otvorenom v telefóne) táto časť nebude môcť kontaktovať AI a zobrazí chybu.', cs:'⚠️ Vyhodnocení fotky funguje jen tehdy, když appku používáš přímo tady, v prostředí Claude. U samostatně staženého souboru mimo Claude (např. jen otevřeného v telefonu) tato část nebude moct kontaktovat AI a zobrazí chybu.', en:'⚠️ Photo evaluation only works when you use the app right here, inside Claude. In a standalone file opened outside Claude (e.g. just opened on your phone), this part cannot reach the AI and will show an error.', de:'⚠️ Die Fotoauswertung funktioniert nur, wenn du die App direkt hier innerhalb von Claude nutzt. Bei einer eigenständig heruntergeladenen Datei außerhalb von Claude (z. B. nur auf dem Handy geöffnet) kann dieser Teil die KI nicht erreichen und zeigt einen Fehler an.' },
+    missingPhoto:{ sk:'Najprv prosím pridaj fotku situácie.', cs:'Nejprve prosím přidej fotku situace.', en:'Please add a photo of the situation first.', de:'Bitte zuerst ein Foto der Situation hinzufügen.' },
+    loadingText:{ sk:'Appka sa pozerá na fotku…', cs:'Appka se dívá na fotku…', en:'The app is looking at the photo…', de:'Die App sieht sich das Foto an…' },
+    errorText:{ sk:'Nepodarilo sa získať odporúčanie. Táto funkcia funguje len v prostredí Claude — ak appku používaš mimo neho (samostatne stiahnutý súbor), toto tu nebude fungovať.', cs:'Nepodařilo se získat doporučení. Tato funkce funguje jen v prostředí Claude — pokud appku používáš mimo něj (samostatně stažený soubor), tohle tu nebude fungovat.', en:'Couldn’t get a recommendation. This feature only works inside Claude — if you’re using the app outside it (a standalone downloaded file), this won’t work here.', de:'Empfehlung konnte nicht abgerufen werden. Diese Funktion funktioniert nur innerhalb von Claude — wenn du die App außerhalb davon nutzt (eigenständig heruntergeladene Datei), funktioniert das hier nicht.' },
+    promptLangName:{ sk:'po slovensky', cs:'česky', en:'in English', de:'auf Deutsch' },
+  }
+},
+zazitkova: {
+  step0: {
+    label:{ sk:'Zážitková asistencia', cs:'Zážitková asistence', en:'Shared-experience assistance', de:'Erlebnis-Assistenz' },
+    title:{ sk:'Spoj sa s niekým na spoločný zážitok', cs:'Spoj se s někým na společný zážitek', en:'Connect with someone for a shared experience', de:'Verbinde dich mit jemandem für ein gemeinsames Erlebnis' },
+    desc:{ sk:'Ideš niekam, kde by sa zišla drobná pomoc (kino, koncert, výlet)? Napíš to sem, alebo ponúkni pomoc niekomu inému. Príspevky sú viditeľné pre všetkých používateľov appky.', cs:'Jdeš někam, kde by se hodila drobná pomoc (kino, koncert, výlet)? Napiš to sem, nebo nabídni pomoc někomu jinému. Příspěvky jsou viditelné pro všechny uživatele appky.', en:'Heading somewhere a bit of help would come in handy (cinema, concert, a trip)? Post it here, or offer to help someone else. Posts are visible to all app users.', de:'Gehst du irgendwohin, wo etwas Hilfe nützlich wäre (Kino, Konzert, Ausflug)? Poste es hier oder biete jemand anderem Hilfe an. Beiträge sind für alle App-Nutzer sichtbar.' },
+    roleNeed:{ sk:'🙋 Potrebujem pomoc', cs:'🙋 Potřebuji pomoc', en:'🙋 I need help', de:'🙋 Ich brauche Hilfe' },
+    roleOffer:{ sk:'🤝 Ponúkam pomoc', cs:'🤝 Nabízím pomoc', en:'🤝 I\u2019m offering help', de:'🤝 Ich biete Hilfe an' },
+    activityPlaceholder:{ sk:'Kam ideš? (napr. Kino Lumière, film o 18:00)', cs:'Kam jdeš? (např. Kino Lumière, film v 18:00)', en:'Where are you going? (e.g. Lumière Cinema, 6pm showing)', de:'Wohin gehst du? (z. B. Kino Lumière, Vorstellung 18 Uhr)' },
+    detailPlaceholder:{ sk:'S čím by sa zišla pomoc / v čom vieš pomôcť? (napr. vyzliecť bundu, doniesť pukance)', cs:'S čím by se hodila pomoc / v čem umíš pomoct? (např. svléct bundu, donést popcorn)', en:'What kind of help is needed / can you offer? (e.g. taking off a jacket, carrying popcorn)', de:'Wobei wäre Hilfe nötig / womit kannst du helfen? (z. B. Jacke ausziehen, Popcorn tragen)' },
+    submitBtn:{ sk:'Pridať do zoznamu', cs:'Přidat do seznamu', en:'Add to the list', de:'Zur Liste hinzufügen' },
+    shareWarning:{ sk:'⚠️ Príspevky sa ukladajú zdieľane a vidia ich všetci, ktorí appku používajú — nepíš sem citlivé osobné údaje.', cs:'⚠️ Příspěvky se ukládají sdíleně a vidí je všichni, kdo appku používají — nepiš sem citlivé osobní údaje.', en:'⚠️ Posts are stored shared and visible to everyone using the app — don\u2019t include sensitive personal details.', de:'⚠️ Beiträge werden gemeinsam gespeichert und sind für alle App-Nutzer sichtbar — schreibe keine sensiblen persönlichen Daten hinein.' },
+    listTitle:{ sk:'Aktuálne príspevky', cs:'Aktuální příspěvky', en:'Current posts', de:'Aktuelle Beiträge' },
+    emptyList:{ sk:'Zatiaľ tu nič nie je — buď prvý/prvá.', cs:'Zatím tu nic není — buď první.', en:'Nothing here yet — be the first.', de:'Hier ist noch nichts — sei die/der Erste.' },
+    missingFields:{ sk:'Vyplň prosím aktivitu aj popis pomoci.', cs:'Vyplň prosím aktivitu i popis pomoci.', en:'Please fill in the activity and the help description.', de:'Bitte Aktivität und Hilfebeschreibung ausfüllen.' },
+    savedOk:{ sk:'Pridané ✓ Uvidia to ostatní používatelia appky.', cs:'Přidáno ✓ Uvidí to ostatní uživatelé appky.', en:'Added ✓ Other app users will see this.', de:'Hinzugefügt ✓ Andere App-Nutzer sehen dies.' },
+    saveError:{ sk:'Uloženie zlyhalo — táto funkcia funguje len v prostredí Claude.', cs:'Uložení selhalo — tato funkce funguje jen v prostředí Claude.', en:'Saving failed — this feature only works inside Claude.', de:'Speichern fehlgeschlagen — diese Funktion funktioniert nur innerhalb von Claude.' },
+    locBtn:{ sk:'📍 Pridať polohu k príspevku', cs:'📍 Přidat polohu k příspěvku', en:'📍 Add location to post', de:'📍 Standort zum Beitrag hinzufügen' },
+    locAdded:{ sk:'Poloha pridaná ✓', cs:'Poloha přidána ✓', en:'Location added ✓', de:'Standort hinzugefügt ✓' },
+    locFailed:{ sk:'Poloha sa nepodarila zistiť', cs:'Polohu se nepodařilo zjistit', en:'Couldn\u2019t determine location', de:'Standort konnte nicht ermittelt werden' },
+    sortByDistance:{ sk:'Zoraďujem podľa vzdialenosti…', cs:'Řadím podle vzdálenosti…', en:'Sorting by distance…', de:'Sortiere nach Entfernung…' },
+    kmAway:{ sk:'{d} km od teba', cs:'{d} km od tebe', en:'{d} km away', de:'{d} km entfernt' },
+    noDistance:{ sk:'vzdialenosť neznáma', cs:'vzdálenost neznámá', en:'distance unknown', de:'Entfernung unbekannt' },
+  }
+}
+};
+
+function t(node){
+  if(!node) return '';
+  return node[app.lang] || node.sk || '';
+}
+</script>
+<script>
+/* ============== SHARED STATE / UI HELPERS ============== */
+const app = { scene:null, step:0, steps:[], flags:{}, lang:'sk' };
+
+const els = {
+  eyebrow: document.getElementById('eyebrow'),
+  pageTitle: document.getElementById('pageTitle'),
+  menuBtn: document.getElementById('menuBtn'),
+  langSwitch: document.getElementById('langSwitch'),
+  home: document.getElementById('home'),
+  progressWrap: document.getElementById('progressWrap'),
+  patientPanel: document.getElementById('patientPanel'),
+  avatarIcon: document.getElementById('avatarIcon'),
+  patientName: document.getElementById('patientName'),
+  patientDesc: document.getElementById('patientDesc'),
+  stepPanel: document.getElementById('stepPanel'),
+  label: document.getElementById('stepLabel'),
+  title: document.getElementById('stepTitle'),
+  desc: document.getElementById('stepDesc'),
+  body: document.getElementById('stepBody'),
+  feedback: document.getElementById('feedback'),
+  fbTag: document.getElementById('fbTag'),
+  fbText: document.getElementById('fbText'),
+  next: document.getElementById('nextBtn'),
+  vibeWrap: document.getElementById('vibeMeterWrap'),
+  vibeLabel: document.getElementById('vibeMeterLabel'),
+  vibeBar: document.getElementById('vibeBar'),
+  footerNote: document.getElementById('footerNote'),
+};
+
+const SCENE_ICONS = { principy:'📜', myty:'💭', presun:'🛏️', cestovanie:'🚧', oblekanie:'👕', nahlasenie:'📷', zazitkova:'🎬' };
+const SCENE_ORDER = ['principy','myty','presun','cestovanie','oblekanie','nahlasenie','zazitkova'];
+
+function vibrate(pattern){
+  try{
+    if(navigator.vibrate){ navigator.vibrate(pattern); }
+  }catch(e){ /* Vibration API môže byť na niektorých zariadeniach/prehliadačoch zakázané */ }
+  const total = Array.isArray(pattern) ? pattern.reduce((a,b)=>a+b,0) : pattern;
+  const visibleDuration = Math.max(450, Math.min(total, 1400));
+  els.vibeWrap.style.display='flex';
+  els.vibeBar.style.transition='none';
+  els.vibeBar.style.width='0%';
+  clearTimeout(window._vibeT1);
+  clearTimeout(window._vibeT2);
+  requestAnimationFrame(()=>{
+    const fillMs = Math.round(visibleDuration*0.35);
+    const drainMs = Math.round(visibleDuration*0.65);
+    els.vibeBar.style.transition = 'width ' + fillMs + 'ms ease-out';
+    els.vibeBar.style.width = '100%';
+    window._vibeT1 = setTimeout(()=>{
+      els.vibeBar.style.transition = 'width ' + drainMs + 'ms ease-in';
+      els.vibeBar.style.width = '0%';
+    }, fillMs);
+  });
+}
+
+function showFeedback(kind, tag, text, withVibe){
+  els.feedback.className = 'feedback show ' + kind;
+  els.fbTag.textContent = tag;
+  els.fbText.textContent = text;
+  els.next.classList.add('show');
+  if(withVibe) vibrate(withVibe);
+}
+
+function resetStepUI(){
+  els.feedback.className = 'feedback';
+  els.next.classList.remove('show');
+  els.vibeWrap.style.display='none';
+  els.vibeBar.style.width='0%';
+}
+
+function setProgress(){
+  const dots = [document.getElementById('p1'),document.getElementById('p2'),document.getElementById('p3'),document.getElementById('p4')];
+  dots.forEach((d,idx)=>{
+    if(idx >= app.steps.length){ d.parentElement.style.display='none'; return; }
+    d.parentElement.style.display='block';
+    d.style.width = (idx <= app.step) ? '100%' : '0%';
+  });
+}
+
+function applyStaticText(){
+  els.next.textContent = t(TXT.ui.continueBtn);
+  els.menuBtn.textContent = t(TXT.ui.backToScenes);
+  els.vibeLabel.textContent = t(TXT.ui.vibeMeterLabel);
+  els.footerNote.textContent = t(TXT.ui.footerNote);
+  document.querySelectorAll('.lang-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.lang === app.lang);
+  });
+}
+
+function renderHome(){
+  els.eyebrow.textContent = 'Help To Go — Simulátor osobnej asistencie';
+  els.pageTitle.textContent = t(TXT.ui.selectScene);
+  els.home.innerHTML = SCENE_ORDER.map(key=>{
+    const m = TXT.scenes[key];
+    return `<div class="scene-card" data-scene="${key}" style="cursor:pointer;">
+      <div class="ic">${SCENE_ICONS[key]}</div>
+      <div>
+        <h3>${t(m.cardTitle)}</h3>
+        <p>${t(m.cardDesc)}</p>
+      </div>
+    </div>`;
+  }).join('');
+  els.home.querySelectorAll('.scene-card').forEach(c=>{
+    c.addEventListener('click', ()=> startScene(c.dataset.scene));
+  });
+}
+
+function goHome(){
+  app.scene = null; app.step = 0; app.flags = {};
+  els.menuBtn.classList.remove('show');
+  els.progressWrap.style.display='none';
+  els.patientPanel.style.display='none';
+  els.stepPanel.style.display='none';
+  els.home.style.display='flex';
+  renderHome();
+  applyStaticText();
+}
+
+function startScene(key){
+  const scene = SCENES[key];
+  app.scene = key; app.steps = scene.steps; app.step = 0; app.flags = {};
+  const m = TXT.scenes[key];
+  els.eyebrow.textContent = 'Help To Go — Simulátor osobnej asistencie';
+  els.pageTitle.textContent = m.sceneTitle ? t(m.sceneTitle) : t(m.cardTitle);
+  els.menuBtn.classList.add('show');
+  els.progressWrap.style.display='flex';
+  els.home.style.display='none';
+  els.stepPanel.style.display='block';
+  els.patientPanel.style.display='block';
+  els.avatarIcon.textContent = SCENE_ICONS[key];
+  els.patientName.textContent = t(m.patientName);
+  els.patientDesc.textContent = t(m.patientDesc);
+  applyStaticText();
+  goToStep(0);
+}
+
+function goToStep(i){
+  app.step = i;
+  resetStepUI();
+  setProgress();
+  app.steps[i]();
+}
+
+function setLang(lang){
+  app.lang = lang;
+  if(app.scene){
+    const scene = SCENES[app.scene];
+    const m = TXT.scenes[app.scene];
+    els.pageTitle.textContent = m.sceneTitle ? t(m.sceneTitle) : t(m.cardTitle);
+    els.patientName.textContent = t(m.patientName);
+    els.patientDesc.textContent = t(m.patientDesc);
+    applyStaticText();
+    goToStep(app.step);
+  } else {
+    renderHome();
+    applyStaticText();
+  }
+}
+
+els.langSwitch.querySelectorAll('.lang-btn').forEach(b=>{
+  b.addEventListener('click', ()=> setLang(b.dataset.lang));
+});
+els.menuBtn.addEventListener('click', goHome);
+
+els.next.addEventListener('click', ()=>{
+  if(app.step < app.steps.length - 1){
+    goToStep(app.step + 1);
+  } else {
+    finishScene();
+  }
+});
+
+function finishScene(){
+  const m = TXT.scenes[app.scene];
+  els.label.textContent = t(TXT.ui.sceneDoneLabel);
+  els.title.textContent = t(TXT.ui.sceneDoneTitle);
+  els.desc.textContent = t(m.outro) || '';
+  els.body.innerHTML = '';
+  els.feedback.className = 'feedback';
+  els.next.classList.remove('show');
+}
+
+/* Single global mouse-drag relay — avoids stacking listeners on every step/scene mount */
+let _dragMove = null, _dragEnd = null;
+window.addEventListener('mousemove', (e)=>{ if(_dragMove) _dragMove(e); });
+window.addEventListener('mouseup', (e)=>{ if(_dragEnd) _dragEnd(e); });
+
+/* ============== REUSABLE GESTURE: drag-to-lift ============== */
+function mountDragLift(containerId, opts){
+  const zone = document.getElementById(containerId);
+  const handle = zone.querySelector('.lift-handle');
+  const fill = zone.querySelector('.lift-fill');
+  const status = zone.querySelector('.lift-status');
+  const zoneH = 210 - 28;
+  let dragging=false, lastY=0, lastT=0, maxSpeed=0, progress=0, resolved=false;
+
+  function setProg(p){
+    progress = Math.max(0, Math.min(100, p));
+    fill.style.height = progress + '%';
+    handle.style.bottom = (14 + (progress/100)*(zoneH-64)) + 'px';
+    status.textContent = Math.round(progress) + '%';
+  }
+  function pointerY(e){ return (e.touches ? e.touches[0].clientY : e.clientY); }
+  function start(e){ if(resolved) return; dragging=true; lastY=pointerY(e); lastT=Date.now(); vibrate(15); }
+  function move(e){
+    if(!dragging || resolved) return;
+    e.preventDefault();
+    const y = pointerY(e), t2 = Date.now();
+    const dy = lastY - y, dt = Math.max(1, t2-lastT);
+    maxSpeed = Math.max(maxSpeed, Math.abs(dy)/dt);
+    setProg(progress + dy*0.6);
+    lastY = y; lastT = t2;
+    if(progress >= 99 && !resolved){ resolved = true; opts.onFinish(maxSpeed); }
+  }
+  function end(){ dragging=false; }
+
+  zone.addEventListener('touchstart', start, {passive:true});
+  zone.addEventListener('touchmove', move, {passive:false});
+  zone.addEventListener('touchend', end);
+  zone.addEventListener('mousedown', (e)=>{ start(e); _dragMove = move; _dragEnd = end; });
+}
+
+function liftZoneHTML(caption){
+  return `
+    <div class="lift-zone" id="dragZone">
+      <div class="lift-caption">${caption}</div>
+      <div class="lift-track"></div>
+      <div class="lift-fill" id="liftFill"></div>
+      <div class="lift-handle" id="liftHandle">🤝</div>
+      <div class="lift-status" id="liftStatus">0%</div>
+    </div>`;
+}
+
+/* ============== REUSABLE: canvas obstacle (real wheelchair + curb) ============== */
+function obstacleHTML(id, caption, help){
+  return `
+    <div class="obstacle-wrap">
+      <div class="obstacle-caption">${caption}</div>
+      <canvas id="${id}"></canvas>
+      <div class="obstacle-help">${help}</div>
+    </div>`;
+}
+
+function mountObstacle(canvasId, opts){
+  const canvas = document.getElementById(canvasId);
+  const wrap = canvas.parentElement;
+  const dpr = window.devicePixelRatio || 1;
+  let cw = wrap.clientWidth, ch = 190;
+  canvas.width = cw*dpr; canvas.height = ch*dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+
+  const groundY = 148;
+  const curbX = cw*0.6;
+  const curbW = cw*0.4;
+  const curbH = opts.curbHeight;
+  const startX = 46;
+  const rearWheelBase = 62;
+
+  let rearX = startX;
+  let angleDeg = 0;
+  let resolved = false;
+  let onPlatform = false;
+  let lastX = null, lastY = null, dragging = false;
+
+  function frontWheelPos(){
+    const rad = angleDeg * Math.PI/180;
+    const dx = rearWheelBase*Math.cos(rad);
+    const dy = -rearWheelBase*Math.sin(rad);
+    const baseY = onPlatform ? (groundY-curbH) : groundY;
+    return { x: rearX+dx, y: baseY-18+dy };
+  }
+  function rearWheelPos(){
+    const baseY = (onPlatform || rearX >= curbX) ? (groundY-curbH) : groundY;
+    return { x: rearX, y: baseY-18 };
+  }
+
+  function draw(flash){
+    ctx.clearRect(0,0,cw,ch);
+    ctx.strokeStyle = 'rgba(169,188,218,0.5)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0,groundY); ctx.lineTo(curbX,groundY); ctx.stroke();
+    ctx.fillStyle = 'rgba(242,181,60,0.28)';
+    ctx.fillRect(curbX, groundY-curbH, curbW, curbH+40);
+    ctx.strokeStyle = 'rgba(242,181,60,0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(curbX,groundY); ctx.lineTo(curbX,groundY-curbH); ctx.lineTo(curbX+curbW,groundY-curbH); ctx.stroke();
+
+    const rw = rearWheelPos(), fw = frontWheelPos();
+
+    function limb(x1,y1,x2,y2,w,color){
+      ctx.strokeStyle=color; ctx.lineWidth=w; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    }
+    function head(x,y,r,skin,hair){
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=skin; ctx.fill();
+      ctx.strokeStyle=hair; ctx.lineWidth=r*0.85; ctx.lineCap='round';
+      ctx.beginPath(); ctx.arc(x,y-r*0.1,r*0.92,Math.PI*1.06,Math.PI*1.94); ctx.stroke();
+      ctx.fillStyle='rgba(15,25,45,0.85)';
+      ctx.beginPath(); ctx.arc(x-r*0.32,y+r*0.08,1.4,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x+r*0.32,y+r*0.08,1.4,0,Math.PI*2); ctx.fill();
+    }
+
+    const skinA = '#e8c39e', hairA = '#4a3728', jacketA = '#3f7de0', pantsA = '#22385f';
+    const pFootX = rw.x - 34, pFootY = groundY - (onPlatform || rw.x>=curbX ? curbH : 0);
+    const pHipX = pFootX + 6, pHipY = pFootY - 30;
+    const leanF = Math.min(1, angleDeg/45);
+    const pShoulderX = pHipX + 10 + leanF*8, pShoulderY = pHipY - 26 + leanF*4;
+    const pHeadX = pShoulderX + 4 + leanF*4, pHeadY = pShoulderY - 14;
+    const pHandX = rw.x + 2, pHandY = rw.y - 30;
+
+    limb(pHipX, pHipY, pFootX-4, pFootY, 6, pantsA);
+    limb(pHipX, pHipY, pFootX+10, pFootY, 6, pantsA);
+    limb(pHipX, pHipY, pShoulderX, pShoulderY, 13, jacketA);
+    limb(pShoulderX, pShoulderY, pHandX, pHandY, 6, skinA);
+    head(pHeadX, pHeadY, 9, skinA, hairA);
+
+    ctx.strokeStyle = '#4f8cff'; ctx.lineWidth = 4; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(rw.x, rw.y); ctx.lineTo(fw.x, fw.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(rw.x, rw.y); ctx.lineTo(rw.x-2, rw.y-36); ctx.lineTo(rw.x+16, rw.y-36); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(rw.x-2, rw.y-36); ctx.lineTo(rw.x-2, rw.y-58); ctx.stroke();
+
+    const skinB = '#e8c39e', hairB = '#2f2118', sweaterB = '#2fbf8f', pantsB = '#1c5a46';
+    const seatX = rw.x + 6, seatY = rw.y - 40;
+    const kneeX = seatX + 16, kneeY = seatY + 6;
+    const footX = fw.x + 4, footY = fw.y - 2;
+    const shX = seatX - 2, shY = seatY - 24;
+    const headX = shX + 1, headY = shY - 13;
+
+    limb(seatX, seatY, kneeX, kneeY, 7, pantsB);
+    limb(kneeX, kneeY, footX, footY, 6, pantsB);
+    limb(seatX, seatY, shX, shY, 13, sweaterB);
+    limb(shX, shY, shX+10, shY+14, 5, skinB);
+    head(headX, headY, 9.5, skinB, hairB);
+
+    ctx.beginPath(); ctx.arc(rw.x, rw.y, 18, 0, Math.PI*2);
+    ctx.fillStyle = flash==='fail' ? '#e2586b' : '#7fa3e6'; ctx.globalAlpha=0.9; ctx.fill(); ctx.globalAlpha=1;
+    ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(fw.x, fw.y, 8, 0, Math.PI*2);
+    ctx.fillStyle = flash==='fail' ? '#e2586b' : '#c8d8f5'; ctx.fill();
+
+    if(flash==='fail'){
+      ctx.strokeStyle = '#e2586b'; ctx.lineWidth = 2;
+      for(let i=0;i<5;i++){
+        const a = Math.random()*Math.PI*2, r=10+Math.random()*8;
+        ctx.beginPath();
+        ctx.moveTo(fw.x, fw.y);
+        ctx.lineTo(fw.x+Math.cos(a)*r, fw.y+Math.sin(a)*r);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function evaluate(){
+    if(resolved) return;
+    const fw = frontWheelPos();
+    if(!onPlatform && fw.x >= curbX){
+      const requiredTop = groundY - curbH;
+      if(fw.y <= requiredTop + 6){
+        onPlatform = true;
+        vibrate(30);
+      } else {
+        resolved = true;
+        draw('fail');
+        vibrate([220,90,220]);
+        setTimeout(()=> opts.onResult(false), 350);
+        return;
+      }
+    }
+    if(onPlatform && rearX >= curbX + curbW - 40){
+      resolved = true;
+      draw();
+      vibrate([50,40,50,40,90]);
+      setTimeout(()=> opts.onResult(true), 250);
+    }
+  }
+
+  function px(e){ return (e.touches? e.touches[0].clientX : e.clientX); }
+  function py(e){ return (e.touches? e.touches[0].clientY : e.clientY); }
+
+  function start(e){
+    if(resolved) return;
+    dragging = true; lastX = px(e); lastY = py(e);
+    vibrate(12);
+  }
+  function move(e){
+    if(!dragging || resolved) return;
+    e.preventDefault();
+    const x = px(e), y = py(e);
+    const dx = x - lastX, dy = lastY - y;
+    if(dx > 0) rearX = Math.min(curbX+curbW-40, rearX + dx*0.6);
+    angleDeg = Math.max(0, Math.min(55, angleDeg + dy*0.5 - Math.max(0,-dy)*0.3));
+    if(dy < 0) angleDeg = Math.max(0, angleDeg + dy*0.3);
+    lastX = x; lastY = y;
+    draw();
+    evaluate();
+  }
+  function end(){ dragging = false; }
+
+  canvas.addEventListener('touchstart', start, {passive:true});
+  canvas.addEventListener('touchmove', move, {passive:false});
+  canvas.addEventListener('touchend', end);
+  canvas.addEventListener('mousedown', (e)=>{ start(e); _dragMove = move; _dragEnd = end; });
+
+  draw();
+}
+</script>
+<script>
+/* ============== SCENE 1: Presun z vozíka na lôžko ============== */
+function s1_step0(){
+  const L = TXT.presun.step0;
+  els.label.textContent = t(L.label);
+  els.title.textContent = t(L.title);
+  els.desc.textContent = t(L.desc);
+  els.body.innerHTML = `<div class="choices">${L.choices.map(c=>`<button class="choice-btn" data-c="${c.key}">${t(c.label)}</button>`).join('')}</div>`;
+  els.body.querySelectorAll('.choice-btn').forEach(btn=>{
+    const c = L.choices.find(x=>x.key===btn.dataset.c);
+    btn.addEventListener('click', ()=>{
+      showFeedback(c.key==='good'?'good':'risk', t(c.fbTag), t(c.fbText), c.vibe);
+    });
+  });
+}
+function s1_step1(){
+  const L = TXT.presun.step1;
+  els.label.textContent = t(L.label);
+  els.title.textContent = t(L.title);
+  els.desc.textContent = t(L.desc);
+  els.body.innerHTML = liftZoneHTML(t(L.caption)) + `<p class="hint">${t(L.hint)}</p>`;
+  mountDragLift('dragZone', { onFinish:(maxSpeed)=>{
+    if(maxSpeed > 0.9) showFeedback('risk', t(L.riskTag), t(L.riskText), [180,60,180]);
+    else showFeedback('good', t(L.goodTag), t(L.goodText), [50,40,50,40,90]);
+  }});
+}
+function s1_step2(){
+  const L = TXT.presun.step2;
+  els.label.textContent = t(L.label);
+  els.title.textContent = t(L.title);
+  els.desc.textContent = t(L.desc);
+  els.body.innerHTML = `<div class="choices">${L.choices.map(c=>`<button class="choice-btn" data-c="${c.key}">${t(c.label)}</button>`).join('')}</div>`;
+  els.body.querySelectorAll('.choice-btn').forEach(btn=>{
+    const c = L.choices.find(x=>x.key===btn.dataset.c);
+    btn.addEventListener('click', ()=>{
+      showFeedback(c.key==='good'?'good':'risk', t(c.fbTag), t(c.fbText), c.vibe);
+    });
+  });
+}
+
+/* ============== SCENE 2: Cestovanie s mechanickým vozíkom ============== */
+function s2_step0(){
+  const L = TXT.cestovanie.step0;
+  els.label.textContent = t(L.label);
+  els.title.textContent = t(L.title);
+  els.desc.textContent = t(L.desc);
+  els.body.innerHTML = `<div class="choices">${L.choices.map(c=>`
+    <button class="choice-btn" data-c="${c.key}">${t(c.label)}<span class="sub">${t(c.sub)}</span></button>`).join('')}</div>`;
+  els.body.querySelectorAll('.choice-btn').forEach(btn=>{
+    const c = L.choices.find(x=>x.key===btn.dataset.c);
+    btn.addEventListener('click', ()=>{
+      app.flags.weightOk = (c.key === 'ok');
+      showFeedback(c.key==='ok'?'good':'warn', t(c.fbTag), t(c.fbText), c.vibe);
+    });
+  });
+}
+function s2_step1(){
+  const L = TXT.cestovanie.step1;
+  els.label.textContent = t(L.label);
+  els.title.textContent = t(L.title);
+  els.desc.textContent = t(L.desc);
+  els.body.innerHTML = obstacleHTML('obs1', t(L.caption), t(L.help));
+  requestAnimationFrame(()=>{
+    mountObstacle('obs1', { curbHeight: 22, onResult:(success)=>{
+      if(success) showFeedback('good', t(L.successTag), t(L.successText), [50,40,50,40,90]);
+      else showFeedback('risk', t(L.failTag), t(L.failText), [220,90,220]);
+    }});
+  });
+}
+function s2_step2(){
+  const L = TXT.cestovanie.step2;
+  els.label.textContent = t(L.label);
+  els.title.textContent = t(L.title);
+  els.desc.textContent = t(L.desc);
+  els.body.innerHTML = `<div class="choices">${L.choices.map(c=>`<button class="choice-btn" data-c="${c.key}">${t(c.label)}</button>`).join('')}</div>`;
+  els.body.querySelectorAll('.choice-btn').forEach(btn=>{
+    const c = L.choices.find(x=>x.key===btn.dataset.c);
+    btn.addEventListener('click', ()=>{
+      showFeedback(c.key==='good'?'good':'risk', t(c.fbTag), t(c.fbText), c.vibe);
+    });
+  });
+}
+function s2_step3(){
+  const L = TXT.cestovanie.step3;
+  els.label.textContent = t(L.label);
+  els.title.textContent = app.flags.weightOk ? t(L.titleWeightOk) : t(L.titleWeightBad);
+  els.desc.textContent = app.flags.weightOk ? t(L.descWeightOk) : t(L.descWeightBad);
+
+  if(!app.flags.weightOk){
+    els.body.innerHTML = `<div class="choices">
+      <button class="choice-btn" data-c="try">${t(L.choiceTry)}</button>
+      <button class="choice-btn" data-c="wait">${t(L.choiceWait)}</button>
+    </div>`;
+    els.body.querySelectorAll('.choice-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        if(btn.dataset.c === 'try') showFeedback('risk', t(L.tryTag), t(L.tryText), [250,90,250,90,250]);
+        else showFeedback('good', t(L.waitTag), t(L.waitText), [40,30,40]);
+      });
+    });
+    return;
+  }
+
+  const totalSteps = 3;
+  let stepCount = 0;
+  let anyFail = false;
+
+  function renderCurrentStep(){
+    const caption = t(L.stairCaption).replace('{n}', stepCount+1).replace('{total}', totalSteps);
+    els.body.innerHTML = obstacleHTML('obsStair', caption, t(L.stairHelp));
+    requestAnimationFrame(()=>{
+      mountObstacle('obsStair', { curbHeight: 24, onResult:(success)=>{
+        if(!success) anyFail = true;
+        stepCount++;
+        if(stepCount < totalSteps){
+          vibrate(20);
+          setTimeout(renderCurrentStep, 350);
+        } else {
+          if(anyFail) showFeedback('risk', t(L.anyFailTag), t(L.anyFailText), [200,70,200,70,200]);
+          else showFeedback('good', t(L.allGoodTag), t(L.allGoodText), [50,40,50,40,50,40,90]);
+        }
+      }});
+    });
+  }
+  renderCurrentStep();
+}
+
+/* ============== SCENE 3: Obliekanie a vyzliekanie ============== */
+function limbLabel(side, step){
+  const L = TXT.oblekanie[step];
+  const arm = side === 'left' ? t(L.armLeft) : t(L.armRight);
+  return arm + ' ' + t(L.sleeveWord);
+}
+
+function s3_step0(){
+  const L = TXT.oblekanie.step0;
+  els.label.textContent = t(L.label);
+  els.title.textContent = t(L.title);
+  els.desc.textContent = t(L.desc);
+  els.body.innerHTML = `
+    <div class="choices">
+      <button class="choice-btn" data-c="left">${t(L.choiceLeft)}</button>
+      <button class="choice-btn" data-c="right">${t(L.choiceRight)}</button>
+    </div>`;
+  els.body.querySelectorAll('.choice-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      app.flags.worseSide = btn.dataset.c;
+      showFeedback('good', t(L.fbTag), t(L.fbText), [30,20,30]);
+    });
+  });
+}
+function s3_step1(){
+  const L = TXT.oblekanie.step1;
+  const worse = app.flags.worseSide || 'left';
+  const better = worse === 'left' ? 'right' : 'left';
+  els.label.textContent = t(L.label);
+  els.title.textContent = t(L.title);
+  els.desc.textContent = t(L.desc);
+  els.body.innerHTML = `
+    <div class="choices">
+      <button class="choice-btn" data-c="worse">${limbLabel(worse,'step1')} (${t(L.worseWord)})</button>
+      <button class="choice-btn" data-c="better">${limbLabel(better,'step1')} (${t(L.betterWord)})</button>
+    </div>`;
+  els.body.querySelectorAll('.choice-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      if(btn.dataset.c === 'worse') showFeedback('good', t(L.goodTag), t(L.goodText), [40,30,40,30,80]);
+      else showFeedback('risk', t(L.riskTag), t(L.riskText), [180,60,180]);
+    });
+  });
+}
+function s3_step2(){
+  const L = TXT.oblekanie.step2;
+  const L1 = TXT.oblekanie.step1;
+  const worse = app.flags.worseSide || 'left';
+  const better = worse === 'left' ? 'right' : 'left';
+  els.label.textContent = t(L.label);
+  els.title.textContent = t(L.title);
+  els.desc.textContent = t(L.desc);
+  els.body.innerHTML = `
+    <div class="choices">
+      <button class="choice-btn" data-c="better">${limbLabel(better,'step1')} (${t(L1.betterWord)})</button>
+      <button class="choice-btn" data-c="worse">${limbLabel(worse,'step1')} (${t(L1.worseWord)})</button>
+    </div>`;
+  els.body.querySelectorAll('.choice-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      if(btn.dataset.c === 'better') showFeedback('good', t(L.goodTag), t(L.goodText), [40,30,40,30,80]);
+      else showFeedback('risk', t(L.riskTag), t(L.riskText), [180,60,180]);
+    });
+  });
+}
+
+/* ============== SCENE 4: Nahlás a poraď sa (foto + poloha + AI) ============== */
+let reportState = { imageBase64:null, imageMediaType:null, location:null, note:'' };
+
+function s4_step0(){
+  const L = TXT.nahlasenie.step0;
+  els.label.textContent = t(L.label);
+  els.title.textContent = t(L.title);
+  els.desc.textContent = t(L.desc);
+
+  reportState = { imageBase64:null, imageMediaType:null, location:null, note:'' };
+
+  els.body.innerHTML = `
+    <div class="capture-box" id="captureBox">
+      <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none;">
+      <button class="cap-btn primary" id="pickPhotoBtn">${t(L.pickPhotoBtn)}</button>
+      <div id="photoPreviewWrap"></div>
+    </div>
+    <div style="text-align:center;">
+      <button class="cap-btn" id="locBtn">${t(L.locBtn)}</button>
+      <div id="locResult"></div>
+    </div>
+    <textarea id="noteInput" placeholder="${t(L.notePlaceholder)}" style="width:100%;margin-top:10px;min-height:60px;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:12px;color:var(--ink);padding:10px 12px;font-size:13px;font-family:inherit;"></textarea>
+    <button class="next-btn show" id="askAiBtn" style="margin-top:12px;">${t(L.askBtn)}</button>
+    <div id="aiResultWrap"></div>
+    <div class="note-box">${t(L.noteBoxWarning)}</div>
+  `;
+
+  document.getElementById('pickPhotoBtn').addEventListener('click', ()=>{
+    document.getElementById('photoInput').click();
+  });
+
+  document.getElementById('photoInput').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    reportState.imageMediaType = file.type || 'image/jpeg';
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const dataUrl = reader.result;
+      reportState.imageBase64 = dataUrl.split(',')[1];
+      document.getElementById('photoPreviewWrap').innerHTML = `<img src="${dataUrl}" alt="">`;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('locBtn').addEventListener('click', ()=>{
+    const out = document.getElementById('locResult');
+    if(!navigator.geolocation){ out.innerHTML = `<div class="loc-pill">${t(L.locNoSupport)}</div>`; return; }
+    out.innerHTML = `<span class="spinner"></span>`;
+    navigator.geolocation.getCurrentPosition(
+      (pos)=>{
+        reportState.location = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        out.innerHTML = `<div class="loc-pill">${t(L.locAdded)} (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})</div>`;
+      },
+      ()=>{ out.innerHTML = `<div class="loc-pill" style="color:var(--red);background:rgba(226,88,107,0.12);border-color:rgba(226,88,107,0.35);">${t(L.locFailed)}</div>`; },
+      { timeout: 8000 }
+    );
+  });
+
+  document.getElementById('askAiBtn').addEventListener('click', askAiForAdvice);
+}
+
+async function askAiForAdvice(){
+  const L = TXT.nahlasenie.step0;
+  const resultWrap = document.getElementById('aiResultWrap');
+  const note = document.getElementById('noteInput').value.trim();
+  reportState.note = note;
+
+  if(!reportState.imageBase64){
+    resultWrap.innerHTML = `<div class="ai-answer" style="border-color:rgba(226,88,107,0.4);background:rgba(226,88,107,0.1);">${t(L.missingPhoto)}</div>`;
+    return;
+  }
+
+  resultWrap.innerHTML = `<div class="ai-answer"><span class="spinner"></span> ${t(L.loadingText)}</div>`;
+
+  const locText = reportState.location
+    ? `Location: ${reportState.location.lat.toFixed(4)}, ${reportState.location.lng.toFixed(4)}.`
+    : 'No location provided.';
+
+  const prompt = `You are part of a personal-assistance training simulator for assistants of people with physical disabilities (e.g. manual wheelchair users). The user photographed a real obstacle/situation in the field that they cannot solve. ${locText} Additional note from the user: "${note || 'none'}".
+Based on the photo: 1) briefly (1 sentence) describe what you see, 2) suggest 2-3 concrete, safe ways to handle the situation, 3) warn if the situation is risky and calling for help is better than solving it alone. Answer ${t(L.promptLangName)}, concisely and factually, with no long introduction.`;
+
+  try{
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 700,
+        messages: [{
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: reportState.imageMediaType, data: reportState.imageBase64 } },
+            { type: "text", text: prompt }
+          ]
+        }]
+      })
+    });
+    const data = await response.json();
+    const text = (data.content || []).map(b=>b.text || '').filter(Boolean).join('\n').trim();
+    if(!text) throw new Error('Empty response');
+    resultWrap.innerHTML = `<div class="ai-answer">${text.replace(/</g,'&lt;')}</div>`;
+    vibrate([40,30,40]);
+  }catch(err){
+    resultWrap.innerHTML = `<div class="ai-answer" style="border-color:rgba(226,88,107,0.4);background:rgba(226,88,107,0.1);">${t(L.errorText)}</div>`;
+  }
+}
+
+/* ============== SCENE 5: Zážitková asistencia (zdieľané úložisko) ============== */
+function s5_step0(){
+  const L = TXT.zazitkova.step0;
+  els.label.textContent = t(L.label);
+  els.title.textContent = t(L.title);
+  els.desc.textContent = t(L.desc);
+
+  els.body.innerHTML = `
+    <div class="choices" style="flex-direction:row;gap:8px;">
+      <button class="choice-btn" id="roleNeedBtn" style="text-align:center;">${t(L.roleNeed)}</button>
+      <button class="choice-btn" id="roleOfferBtn" style="text-align:center;">${t(L.roleOffer)}</button>
+    </div>
+    <input type="text" id="activityInput" placeholder="${t(L.activityPlaceholder)}" style="width:100%;margin-top:10px;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:12px;color:var(--ink);padding:10px 12px;font-size:13px;font-family:inherit;">
+    <textarea id="detailInput" placeholder="${t(L.detailPlaceholder)}" style="width:100%;margin-top:10px;min-height:56px;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:12px;color:var(--ink);padding:10px 12px;font-size:13px;font-family:inherit;"></textarea>
+    <div style="text-align:center;margin-top:8px;">
+      <button class="cap-btn" id="postLocBtn">${t(L.locBtn)}</button>
+      <div id="postLocResult"></div>
+    </div>
+    <button class="next-btn show" id="submitPostBtn" style="margin-top:12px;">${t(L.submitBtn)}</button>
+    <div id="postResultWrap"></div>
+    <div class="note-box">${t(L.shareWarning)}</div>
+    <h3 style="font-size:13px;margin:16px 0 8px;">${t(L.listTitle)}</h3>
+    <div id="postsList"></div>
+  `;
+
+  let role = 'need';
+  let postLoc = null;
+  const needBtn = document.getElementById('roleNeedBtn');
+  const offerBtn = document.getElementById('roleOfferBtn');
+  function paintRole(){
+    needBtn.style.background = role==='need' ? 'linear-gradient(135deg,var(--blue),#2a5cc9)' : '';
+    needBtn.style.borderColor = role==='need' ? 'transparent' : '';
+    offerBtn.style.background = role==='offer' ? 'linear-gradient(135deg,var(--blue),#2a5cc9)' : '';
+    offerBtn.style.borderColor = role==='offer' ? 'transparent' : '';
+  }
+  needBtn.addEventListener('click', ()=>{ role='need'; paintRole(); });
+  offerBtn.addEventListener('click', ()=>{ role='offer'; paintRole(); });
+  paintRole();
+
+  document.getElementById('postLocBtn').addEventListener('click', ()=>{
+    const out = document.getElementById('postLocResult');
+    if(!navigator.geolocation){ out.innerHTML = `<div class="loc-pill">${t(L.locFailed)}</div>`; return; }
+    out.innerHTML = `<span class="spinner"></span>`;
+    navigator.geolocation.getCurrentPosition(
+      (pos)=>{
+        postLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        out.innerHTML = `<div class="loc-pill">${t(L.locAdded)}</div>`;
+      },
+      ()=>{ out.innerHTML = `<div class="loc-pill" style="color:var(--red);background:rgba(226,88,107,0.12);border-color:rgba(226,88,107,0.35);">${t(L.locFailed)}</div>`; },
+      { timeout: 8000 }
+    );
+  });
+
+  document.getElementById('submitPostBtn').addEventListener('click', async ()=>{
+    const activity = document.getElementById('activityInput').value.trim();
+    const detail = document.getElementById('detailInput').value.trim();
+    const resultWrap = document.getElementById('postResultWrap');
+    if(!activity || !detail){
+      resultWrap.innerHTML = `<div class="ai-answer" style="border-color:rgba(226,88,107,0.4);background:rgba(226,88,107,0.1);">${t(L.missingFields)}</div>`;
+      return;
+    }
+    try{
+      const existing = await window.storage.get('zazitkova:posts', true).catch(()=>null);
+      const list = existing && existing.value ? JSON.parse(existing.value) : [];
+      list.unshift({ role, activity, detail, loc: postLoc, ts: Date.now() });
+      await window.storage.set('zazitkova:posts', JSON.stringify(list.slice(0,50)), true);
+      resultWrap.innerHTML = `<div class="ai-answer">${t(L.savedOk)}</div>`;
+      document.getElementById('activityInput').value = '';
+      document.getElementById('detailInput').value = '';
+      renderPostsList();
+    }catch(err){
+      resultWrap.innerHTML = `<div class="ai-answer" style="border-color:rgba(226,88,107,0.4);background:rgba(226,88,107,0.1);">${t(L.saveError)}</div>`;
+    }
+  });
+
+  async function renderPostsList(){
+    const listEl = document.getElementById('postsList');
+    try{
+      const existing = await window.storage.get('zazitkova:posts', true).catch(()=>null);
+      let list = existing && existing.value ? JSON.parse(existing.value) : [];
+      if(!list.length){ listEl.innerHTML = `<p class="hint" style="text-align:left;">${t(L.emptyList)}</p>`; return; }
+
+      let myLoc = null;
+      if(navigator.geolocation){
+        listEl.innerHTML = `<p class="hint" style="text-align:left;"><span class="spinner"></span> ${t(L.sortByDistance)}</p>`;
+        myLoc = await new Promise((resolve)=>{
+          navigator.geolocation.getCurrentPosition(
+            (pos)=> resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+            ()=> resolve(null),
+            { timeout: 6000 }
+          );
+        });
+      }
+
+      function distanceKm(a,b){
+        if(!a || !b) return null;
+        const R = 6371;
+        const dLat = (b.lat-a.lat) * Math.PI/180;
+        const dLng = (b.lng-a.lng) * Math.PI/180;
+        const s = Math.sin(dLat/2)**2 + Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+        return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1-s));
+      }
+
+      list = list.map(p=>({ ...p, _dist: myLoc ? distanceKm(myLoc, p.loc) : null }));
+      list.sort((a,b)=>{
+        if(a._dist==null && b._dist==null) return 0;
+        if(a._dist==null) return 1;
+        if(b._dist==null) return -1;
+        return a._dist - b._dist;
+      });
+
+      listEl.innerHTML = list.map(p=>{
+        const icon = p.role==='need' ? '🙋' : '🤝';
+        const activity = (p.activity||'').replace(/</g,'&lt;');
+        const detail = (p.detail||'').replace(/</g,'&lt;');
+        const distText = p._dist!=null ? t(L.kmAway).replace('{d}', p._dist.toFixed(1)) : t(L.noDistance);
+        return `<div class="capture-box" style="text-align:left;margin-bottom:8px;padding:12px 14px;">
+          <div style="font-weight:700;font-size:13px;">${icon} ${activity}</div>
+          <div style="font-size:12.5px;color:var(--ink-dim);margin-top:3px;">${detail}</div>
+          <div style="font-size:11px;color:var(--green);margin-top:5px;">${distText}</div>
+        </div>`;
+      }).join('');
+    }catch(err){
+      listEl.innerHTML = `<p class="hint" style="text-align:left;">${t(L.emptyList)}</p>`;
+    }
+  }
+  renderPostsList();
+}
+
+/* ============== SCENE 0: Princípy osobnej asistencie (read-only) ============== */
+function s0_step0(){
+  const L = TXT.principy.step0;
+  els.label.textContent = '';
+  els.title.textContent = '';
+  els.desc.textContent = '';
+  els.body.innerHTML = L.items.map(item=>`
+    <div class="capture-box" style="text-align:left;margin-bottom:10px;padding:14px 15px;">
+      <div style="font-weight:700;font-size:14px;margin-bottom:5px;">${t(item.title)}</div>
+      <div style="font-size:13px;color:var(--ink-dim);line-height:1.55;">${t(item.text)}</div>
+    </div>`).join('');
+}
+
+/* ============== SCENE: Pohľad zvonku - Mýty (read-only) ============== */
+function s_myty_step0(){
+  const L = TXT.myty.step0;
+  els.label.textContent = '';
+  els.title.textContent = '';
+  els.desc.textContent = '';
+  els.body.innerHTML = L.items.map(item=>`
+    <div class="capture-box" style="text-align:left;margin-bottom:10px;padding:14px 15px;">
+      <div style="font-weight:700;font-size:14px;margin-bottom:5px;">${t(item.title)}</div>
+      <div style="font-size:13px;color:var(--ink-dim);line-height:1.55;">${t(item.text)}</div>
+    </div>`).join('');
+}
+
+/* ============== SCENE REGISTRY ============== */
+const SCENES = {
+  principy: { steps: [s0_step0] },
+  myty: { steps: [s_myty_step0] },
+  presun: { steps: [s1_step0, s1_step1, s1_step2] },
+  cestovanie: { steps: [s2_step0, s2_step1, s2_step2, s2_step3] },
+  oblekanie: { steps: [s3_step0, s3_step1, s3_step2] },
+  nahlasenie: { steps: [s4_step0] },
+  zazitkova: { steps: [s5_step0] }
+};
+
+goHome();
+</script>
+</body>
+</html>
